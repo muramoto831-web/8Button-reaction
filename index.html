@@ -1,0 +1,5135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8ボタン反応速度計測（ポプコン / タッチ対応）</title>
+  <meta name="theme-color" content="#262930" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="8ボタン反応" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <style>
+:root {
+  --bg-app: #262930;
+  --bg-panel: #323640;
+  --bg-panel-alt: #3b404c;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --text-main: #f3f4f6;
+  --text-muted: #b8c0cc;
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --stage-bg: #525866;
+  --ring-color: #d1d5db;
+  --ring-width: 3px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-main);
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  overflow-x: hidden;
+}
+
+.app-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ===== Views ===== */
+.view {
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px 20px 28px;
+  max-width: 1320px;
+  margin: 0 auto;
+  gap: 16px;
+}
+
+.view-active {
+  display: flex;
+}
+
+.view-play {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--stage-bg);
+}
+
+/* ===== Header ===== */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ===== Cards ===== */
+.card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.card-actions {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ===== Buttons ===== */
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 9px 15px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: var(--bg-panel-alt);
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.btn:hover {
+  filter: brightness(1.08);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-small {
+  padding: 6px 11px;
+  font-size: 0.82rem;
+}
+
+.btn-primary {
+  background: var(--accent-strong);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--bg-panel-alt);
+  border-color: var(--border-subtle);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+}
+
+.btn-start {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  font-size: 1.25rem;
+  padding: 16px 40px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.35);
+  min-width: 240px;
+}
+
+.key-hint {
+  font-size: 0.78rem;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.file-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ===== Badges & Alerts ===== */
+.badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel-alt);
+}
+
+.badge-connected {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #86efac;
+}
+
+.badge-muted {
+  color: var(--text-muted);
+}
+
+.alert-banner {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  color: #fecaca;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.alert-info {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+/* ===== Forms ===== */
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.inline-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-field span {
+  white-space: nowrap;
+}
+
+.field input[type="text"],
+.field input[type="number"],
+.field select {
+  background: #23262e;
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.field input[type="text"]:focus,
+.field input[type="number"]:focus,
+.field select:focus {
+  border-color: var(--accent);
+}
+
+.field input[type="color"] {
+  width: 100%;
+  height: 38px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: #23262e;
+  cursor: pointer;
+}
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.check-field input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.inline-check {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range-row input[type="range"] {
+  flex: 1;
+}
+
+.range-val {
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.hint-text {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ===== Home View ===== */
+.home-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.summary-chip {
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  color: var(--text-main);
+}
+
+.home-start-row {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* ===== Stage & Circles ===== */
+.stage {
+  position: relative;
+  width: 100%;
+  background: var(--stage-bg);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.stage-preview {
+  aspect-ratio: 16 / 8.5;
+  max-height: 360px;
+  border: 1px solid var(--border-subtle);
+}
+
+.stage-play {
+  flex: 1;
+  width: 100%;
+  border-radius: 0;
+}
+
+.stage-editor {
+  aspect-ratio: 16 / 9;
+  max-height: 540px;
+  border: 1px solid var(--border-subtle);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 10% 10%;
+}
+
+.stage-chart-live {
+  aspect-ratio: 16 / 8.5;
+  max-height: 380px;
+  border: 1px solid var(--border-subtle);
+}
+
+.circle-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: var(--ring-width) solid var(--ring-color);
+  background: rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: box-shadow 0.08s ease;
+}
+
+.circle-node.editor-node {
+  pointer-events: auto;
+  cursor: grab;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.circle-node.editor-node:active {
+  cursor: grabbing;
+}
+
+.circle-node.editor-selected {
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.9), 0 0 18px rgba(56, 189, 248, 0.5);
+}
+
+.circle-node.flash-hit {
+  box-shadow: 0 0 26px rgba(255, 255, 255, 0.95);
+}
+
+.circle-node.flash-miss {
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.95);
+}
+
+.circle-fill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.circle-label {
+  position: relative;
+  z-index: 2;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  text-align: center;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.circle-color-dot {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.circle-center-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+/* ===== Play HUD ===== */
+.play-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(20, 22, 28, 0.72);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+.hud-left, .hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-center {
+  min-height: 24px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  min-width: 120px;
+}
+
+.hud-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-strong {
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+  font-weight: 700;
+}
+
+.hud-err {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+}
+
+.fb-good { color: #fde047; }
+.fb-bad { color: #fca5a5; }
+.fb-warn { color: #f87171; }
+.fb-slow { color: #60a5fa; }
+.fb-miss { color: #d1d5db; }
+
+.circle-hit-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  transform: translate(-50%, -50%) scale(0.92);
+  pointer-events: none;
+  z-index: 14;
+  animation: hitRingBurst 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ring-fast {
+  border-color: #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.9), inset 0 0 14px rgba(253, 224, 71, 0.5);
+}
+
+.ring-normal {
+  border-color: #ef4444;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.85), inset 0 0 12px rgba(248, 113, 113, 0.4);
+}
+
+.ring-slow {
+  border-color: #3b82f6;
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.85), inset 0 0 12px rgba(96, 165, 250, 0.4);
+}
+
+@keyframes hitRingBurst {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.38);
+  }
+}
+
+.circle-judge-pop {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 16;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.05;
+  animation: judgePop 0.72s cubic-bezier(0.18, 0.9, 0.3, 1.15) forwards;
+}
+
+.circle-judge-pop .pop-word {
+  display: block;
+  font-family: "Segoe UI", "Trebuchet MS", "Arial Black", sans-serif;
+  font-size: clamp(1.15rem, 2.8vw, 1.85rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  -webkit-text-stroke: 1px rgba(15, 23, 42, 0.65);
+}
+
+.circle-judge-pop small {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.pop-fast .pop-word {
+  color: #fef9c3;
+  text-shadow:
+    0 0 10px rgba(250, 204, 21, 0.95),
+    0 0 22px rgba(234, 179, 8, 0.85),
+    0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.pop-normal .pop-word {
+  color: #fee2e2;
+  text-shadow:
+    0 0 10px rgba(239, 68, 68, 0.95),
+    0 0 22px rgba(220, 38, 38, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.pop-slow .pop-word {
+  color: #dbeafe;
+  text-shadow:
+    0 0 10px rgba(59, 130, 246, 0.95),
+    0 0 22px rgba(37, 99, 235, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes judgePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -52%) scale(1.12);
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-50%, -56%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -95%) scale(0.96);
+  }
+}
+
+.judge-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+}
+
+.judge-fast {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(234, 179, 8, 0.24));
+  border: 1px solid rgba(253, 224, 71, 0.6);
+  color: #fef08a;
+}
+
+.judge-normal {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(220, 38, 38, 0.24));
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+}
+
+.judge-slow {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(37, 99, 235, 0.24));
+  border: 1px solid rgba(96, 165, 250, 0.6);
+  color: #bfdbfe;
+}
+
+.judge-miss, .judge-error {
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(203, 213, 225, 0.4);
+  color: #e2e8f0;
+}
+
+.judge-card {
+  border-top: 3px solid transparent;
+}
+.judge-card-fast {
+  border-top-color: #facc15;
+}
+.judge-card-normal {
+  border-top-color: #ef4444;
+}
+.judge-card-slow {
+  border-top-color: #3b82f6;
+}
+
+.play-overlay.finish-overlay {
+  background: rgba(20, 22, 28, 0.34);
+  backdrop-filter: blur(1.5px);
+  animation: finishFadeIn 0.25s ease-out forwards;
+}
+
+.play-overlay.finish-overlay .countdown-number {
+  font-size: clamp(3rem, 11vw, 6rem);
+  font-style: italic;
+  letter-spacing: 0.1em;
+  color: #fef9c3;
+  text-shadow:
+    0 0 18px rgba(250, 204, 21, 0.7),
+    0 4px 20px rgba(0, 0, 0, 0.75);
+}
+
+.play-overlay.finish-overlay.finish-stop .countdown-number {
+  color: #fee2e2;
+  text-shadow:
+    0 0 18px rgba(239, 68, 68, 0.7),
+    0 4px 20px rgba(0, 0, 0, 0.75);
+}
+
+@keyframes finishFadeIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 22, 28, 0.55);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.countdown-number {
+  font-size: clamp(4rem, 15vw, 8rem);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  line-height: 1;
+}
+
+.countdown-sub {
+  margin-top: 12px;
+  font-size: 1.1rem;
+  color: #e5e7eb;
+}
+
+/* ===== Sub Tabs & Settings ===== */
+.sub-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sub-tab {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.sub-tab.active {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.colors-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.color-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-panel-alt);
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.color-item input[type="color"] {
+  width: 100%;
+  height: 32px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ===== Layout Editor ===== */
+.layout-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.layout-selected-bar {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--bg-panel-alt);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.layout-selected-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.layout-selected-bar input[type="number"] {
+  width: 72px;
+  padding: 5px 7px;
+  background: #23262e;
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.layout-selected-bar input[type="range"] {
+  flex: 1;
+  min-width: 120px;
+}
+
+/* ===== Tables ===== */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll {
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: auto;
+  position: relative;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  background: #262a33;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.data-table-compact th,
+.data-table-compact td {
+  padding: 6px 8px;
+  font-size: 0.82rem;
+}
+
+.data-table input[type="number"],
+.data-table input[type="text"],
+.data-table select {
+  background: #23262e;
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 0.84rem;
+}
+
+.color-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.binding-test-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.08s ease, box-shadow 0.08s ease;
+}
+
+.binding-test-dot.lit {
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+}
+
+.input-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.gamepad-debug {
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 6px;
+}
+
+/* ===== Result ===== */
+.result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.kpi-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.lr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lr-box {
+  background: var(--bg-panel-alt);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lr-box .title {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.lr-box .big {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lr-box .detail {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ===== Chart Editor ===== */
+.chart-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chart-toolbar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chart-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-notes-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.chart-notes-toolbar h2 {
+  margin: 0;
+}
+
+/* ===== Responsive (Mobile / Portrait) ===== */
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .lr-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .view {
+    padding: 12px 12px 24px;
+  }
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .colors-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .btn-start {
+    width: 100%;
+    min-width: 0;
+  }
+  .stage-preview {
+    aspect-ratio: 4 / 3;
+  }
+  .stage-editor {
+    aspect-ratio: 4 / 3;
+  }
+  .play-hud {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .hud-pill {
+    font-size: 0.76rem;
+    padding: 3px 8px;
+  }
+}
+
+/* ===== A4 1-Page Print / PDF Report ===== */
+.print-report {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 7.5mm 9mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    width: auto;
+    height: auto;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #app {
+    display: none !important;
+  }
+
+  #print-report {
+    display: block !important;
+    width: 100%;
+    color: #111827;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    font-size: 8.8pt;
+    line-height: 1.3;
+  }
+
+  .pr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #1f2937;
+    padding-bottom: 2.5mm;
+    margin-bottom: 2.5mm;
+  }
+
+  .pr-title {
+    margin: 0;
+    font-size: 14.5pt;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #111827;
+  }
+
+  .pr-sub {
+    margin: 0.8mm 0 0;
+    font-size: 7.8pt;
+    color: #4b5563;
+  }
+
+  .pr-id-box {
+    text-align: right;
+    font-size: 8.2pt;
+    color: #1f2937;
+    line-height: 1.35;
+  }
+
+  .pr-id-box strong {
+    font-size: 9.6pt;
+  }
+
+  .pr-stop-banner {
+    background: #fee2e2;
+    border: 1px solid #ef4444;
+    color: #991b1b;
+    padding: 1.5mm 2.5mm;
+    border-radius: 1.8mm;
+    font-size: 8.2pt;
+    font-weight: 700;
+    margin-bottom: 2.2mm;
+  }
+
+  .pr-section {
+    margin-bottom: 2.5mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pr-section-title {
+    margin: 0 0 1.2mm;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #1f2937;
+    border-left: 3px solid #374151;
+    padding-left: 2mm;
+  }
+
+  .pr-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2mm;
+  }
+
+  .pr-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 1.8mm;
+    padding: 1.5mm 2.3mm;
+    background: #f8fafc;
+  }
+
+  .pr-box-label {
+    font-size: 7.1pt;
+    color: #475569;
+    display: block;
+  }
+
+  .pr-box-value {
+    font-size: 11.2pt;
+    font-weight: 800;
+    color: #0f172a;
+    display: block;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.2mm;
+  }
+
+  .pr-box-sub {
+    font-size: 6.9pt;
+    color: #64748b;
+    display: block;
+  }
+
+  .pr-judge-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2mm;
+  }
+
+  .pr-judge-box {
+    border: 1px solid #cbd5e1;
+    border-top-width: 3px;
+    border-radius: 1.8mm;
+    padding: 1.4mm 2.5mm;
+    background: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .pr-judge-fast { border-top-color: #eab308; }
+  .pr-judge-normal { border-top-color: #ef4444; }
+  .pr-judge-slow { border-top-color: #3b82f6; }
+
+  .pr-judge-name {
+    font-weight: 800;
+    font-style: italic;
+    font-size: 9.2pt;
+    letter-spacing: 0.05em;
+  }
+  .pr-judge-fast .pr-judge-name { color: #a16207; }
+  .pr-judge-normal .pr-judge-name { color: #b91c1c; }
+  .pr-judge-slow .pr-judge-name { color: #1d4ed8; }
+
+  .pr-judge-count {
+    font-size: 10.6pt;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pr-judge-pct {
+    font-size: 7.4pt;
+    color: #475569;
+    margin-left: 1.2mm;
+  }
+
+  .pr-map-wrap {
+    border: 1px solid #cbd5e1;
+    border-radius: 2mm;
+    background: #f1f5f9;
+    padding: 1.5mm;
+    text-align: center;
+  }
+
+  .pr-map-wrap svg {
+    display: block;
+    width: 100%;
+    max-width: 185mm;
+    height: 78mm;
+    margin: 0 auto;
+  }
+
+  .pr-map-caption {
+    margin-top: 0.8mm;
+    font-size: 6.9pt;
+    color: #475569;
+  }
+
+  .pr-lr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2mm;
+  }
+
+  .pr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.9pt;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pr-table th,
+  .pr-table td {
+    border: 1px solid #cbd5e1;
+    padding: 1.05mm 1.8mm;
+    text-align: center;
+  }
+
+  .pr-table th {
+    background: #e2e8f0;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .pr-table td:first-child {
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pr-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid #475569;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  .pr-memo-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 1.8mm;
+    padding: 1.8mm 2.8mm;
+    min-height: 15mm;
+    background: #ffffff;
+  }
+
+  .pr-memo-line {
+    border-bottom: 1px dashed #cbd5e1;
+    height: 5.5mm;
+  }
+
+  .pr-footer {
+    margin-top: 2mm;
+    padding-top: 1.4mm;
+    border-top: 1px solid #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.1pt;
+    color: #64748b;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- ========== 1. トップ／待機画面 ========== -->
+    <section id="view-home" class="view view-active" aria-label="トップ画面">
+      <header class="app-header">
+        <div class="brand">
+          <h1>8ボタン反応速度計測</h1>
+          <p class="subtitle">中心拡大タイプ・左右均等ランダム / 固定譜面・キーボード / USBポプコン / タッチ対応</p>
+        </div>
+        <div class="header-actions">
+          <div id="gamepad-badge-home" class="badge badge-muted" title="ゲームパッドは接続後にいずれかのボタンを1回押すと認識されます">
+            🎮 未接続
+          </div>
+          <button id="btn-go-chart" class="btn btn-secondary">譜面エディタ</button>
+          <button id="btn-go-settings" class="btn btn-secondary">設定・配置調整</button>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <div class="card home-control-card">
+          <div class="form-grid-2">
+            <label class="field">
+              <span>被験者ID（任意）</span>
+              <input id="input-subject-id" type="text" placeholder="例: S001" maxlength="40" />
+            </label>
+            <label class="field">
+              <span>出題モード</span>
+              <select id="select-play-mode">
+                <option value="random">ランダム（左右同率）</option>
+                <option value="chart">固定譜面</option>
+              </select>
+            </label>
+            <label class="field" id="field-chart-select">
+              <span>使用する譜面</span>
+              <select id="select-active-chart"></select>
+            </label>
+            <label class="field">
+              <span>エラー時の動作</span>
+              <select id="select-error-mode">
+                <option value="continue">継続モード（記録して続ける）</option>
+                <option value="stop">即終了モード（ミスで終了）</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="home-summary" class="summary-strip"></div>
+
+          <div class="home-start-row">
+            <button id="btn-start-session" class="btn btn-start">
+              スタート
+              <span id="start-key-hint" class="key-hint">赤: C</span>
+            </button>
+          </div>
+          <p class="hint-text">
+            待機中・結果画面では「赤ボタン（初期値: C）」でも開始／リトライできます。スマホ・タブレットでは各円を直接タップできます。
+          </p>
+        </div>
+
+        <div class="card home-preview-card">
+          <div class="preview-header">
+            <span>配置プレビュー（クリック／設定で微調整可）</span>
+            <button id="btn-home-quick-layout" class="btn btn-small btn-secondary">配置を微調整</button>
+          </div>
+          <div id="home-preview-stage" class="stage stage-preview"></div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ========== 2. 計測画面 ========== -->
+    <section id="view-play" class="view view-play" aria-label="計測画面">
+      <div class="play-hud">
+        <div class="hud-left">
+          <span id="hud-mode" class="hud-pill">ランダム</span>
+          <span id="hud-error-mode" class="hud-pill">継続</span>
+          <span id="hud-progress" class="hud-pill hud-strong">0 / 24</span>
+          <span id="hud-timer" class="hud-pill">00:00</span>
+        </div>
+        <div class="hud-center" id="hud-feedback"></div>
+        <div class="hud-right">
+          <span id="hud-errors" class="hud-pill hud-err">ミス: 0</span>
+          <button id="btn-abort-session" class="btn btn-small btn-danger">中断</button>
+        </div>
+      </div>
+
+      <div id="play-stage" class="stage stage-play">
+        <div id="play-overlay" class="play-overlay hidden">
+          <div id="play-countdown" class="countdown-number">3</div>
+          <div id="play-overlay-sub" class="countdown-sub">準備してください</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 3. 結果画面 ========== -->
+    <section id="view-result" class="view" aria-label="結果画面">
+      <header class="app-header">
+        <div class="brand">
+          <h1>計測結果</h1>
+          <p id="result-meta" class="subtitle"></p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-result-print" class="btn btn-secondary">PDF / 印刷（A4）</button>
+          <button id="btn-result-csv-detail" class="btn btn-secondary">詳細ログCSV保存</button>
+          <button id="btn-result-csv-summary" class="btn btn-secondary">サマリーCSV保存</button>
+          <button id="btn-result-home" class="btn btn-secondary">トップへ</button>
+          <button id="btn-result-retry" class="btn btn-primary">
+            もう一度 <span id="retry-key-hint" class="key-hint">C</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="result-main">
+        <div id="result-stop-banner" class="alert-banner hidden"></div>
+        <div id="result-kpis" class="kpi-grid"></div>
+
+        <div class="card">
+          <h2>反応判定の内訳（拡大時間に対する反応割合）</h2>
+          <div id="result-judge-grid" class="lr-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>左右比較・同時押し時間差</h2>
+          <div id="result-lr-grid" class="lr-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>ボタン別集計（1〜8）</h2>
+          <div class="table-wrap">
+            <table class="data-table" id="result-button-table">
+              <thead>
+                <tr>
+                  <th>ボタン</th>
+                  <th>側</th>
+                  <th>正答</th>
+                  <th>見逃し</th>
+                  <th>お手つき</th>
+                  <th>平均RT (ms)</th>
+                  <th>中央値 (ms)</th>
+                  <th>標準偏差 (ms)</th>
+                  <th>最小 (ms)</th>
+                  <th>最大 (ms)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>詳細ログ（先頭100件表示・全件はCSV保存）</h2>
+          <div class="table-wrap table-scroll">
+            <table class="data-table data-table-compact" id="result-log-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>種別</th>
+                  <th>ボタン</th>
+                  <th>側</th>
+                  <th>同時</th>
+                  <th>出現(ms)</th>
+                  <th>入力(ms)</th>
+                  <th>RT(ms)</th>
+                  <th>進行率</th>
+                  <th>判定</th>
+                  <th>左右差(ms)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ========== 4. 設定・配置調整画面 ========== -->
+    <section id="view-settings" class="view" aria-label="設定画面">
+      <header class="app-header">
+        <div class="brand">
+          <h1>設定・配置調整</h1>
+          <p class="subtitle">変更内容は自動でブラウザに保存されます</p>
+        </div>
+        <div class="header-actions">
+          <div id="gamepad-badge-settings" class="badge badge-muted">🎮 未接続</div>
+          <button id="btn-settings-reset-all" class="btn btn-danger-outline">全設定を初期化</button>
+          <button id="btn-settings-back" class="btn btn-primary">トップへ戻る</button>
+        </div>
+      </header>
+
+      <nav class="sub-tabs" role="tablist">
+        <button class="sub-tab active" data-tab="tab-game">ゲーム条件・見た目</button>
+        <button class="sub-tab" data-tab="tab-layout">配置・サイズ調整（ドラッグ）</button>
+        <button class="sub-tab" data-tab="tab-input">キー／ゲームパッド割り当て</button>
+      </nav>
+
+      <!-- タブ1: ゲーム条件・見た目 -->
+      <div id="tab-game" class="tab-panel active">
+        <div class="settings-grid">
+          <div class="card">
+            <h2>拡大・間隔・終了条件</h2>
+            <div class="form-stack">
+              <label class="field">
+                <span>拡大時間（中心→最大サイズ）(ms)</span>
+                <input id="set-duration-ms" type="number" min="200" max="10000" step="50" />
+              </label>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>待ち時間 最小 (ms)</span>
+                  <input id="set-isi-min-ms" type="number" min="0" max="10000" step="50" />
+                </label>
+                <label class="field">
+                  <span>待ち時間 最大 (ms)</span>
+                  <input id="set-isi-max-ms" type="number" min="0" max="10000" step="50" />
+                </label>
+              </div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>セッション終了条件</span>
+                  <select id="set-end-type">
+                    <option value="trials">試行数（出現数）</option>
+                    <option value="time">制限時間（秒）</option>
+                  </select>
+                </label>
+                <label class="field" id="field-target-trials">
+                  <span>目標試行数（回）</span>
+                  <input id="set-target-trials" type="number" min="2" max="1000" step="2" />
+                </label>
+                <label class="field hidden" id="field-target-seconds">
+                  <span>制限時間（秒）</span>
+                  <input id="set-target-seconds" type="number" min="5" max="1800" step="5" />
+                </label>
+              </div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>開始カウントダウン (秒)</span>
+                  <input id="set-countdown-sec" type="number" min="0" max="10" step="1" />
+                </label>
+                <label class="field">
+                  <span>エラー時の動作</span>
+                  <select id="set-error-mode">
+                    <option value="continue">継続モード</option>
+                    <option value="stop">即終了モード</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>ランダム出題（左右同率）</h2>
+            <div class="form-stack">
+              <label class="field">
+                <span>同時押し（2個同時）の割合 (%)</span>
+                <div class="range-row">
+                  <input id="set-simul-rate" type="range" min="0" max="100" step="5" />
+                  <span id="set-simul-rate-val" class="range-val">0%</span>
+                </div>
+              </label>
+              <label class="check-field">
+                <input id="set-simul-lr-pair" type="checkbox" />
+                <span>同時押しは「左1個＋右1個」のペアを優先する（左右差の比較向け）</span>
+              </label>
+              <label class="check-field">
+                <input id="set-overlap-enabled" type="checkbox" />
+                <span>ずらし表示を許可する（前の円が消える前に次を表示）</span>
+              </label>
+              <label class="field">
+                <span>ずらし表示の最小間隔 (ms)</span>
+                <input id="set-overlap-min-ms" type="number" min="100" max="5000" step="50" />
+              </label>
+              <label class="field">
+                <span>乱数シード（空欄＝毎回ランダム）</span>
+                <input id="set-random-seed" type="text" placeholder="例: 20261229（同じ条件を再現可）" />
+              </label>
+              <label class="check-field">
+                <input id="set-show-key-in-play" type="checkbox" />
+                <span>計測中に円の中へボタン番号／ラベルを表示する</span>
+              </label>
+              <label class="check-field">
+                <input id="set-sound-enabled" type="checkbox" />
+                <span>効果音（正解／エラー時の短いビープ音）</span>
+              </label>
+              <label class="check-field">
+                <input id="set-auto-fullscreen" type="checkbox" />
+                <span>スタート時に自動で全画面モードにする（終了時に解除）</span>
+              </label>
+              <p class="hint-text" style="margin-top:-6px">
+                ※ 画面のスタートボタン・キーボードの赤ボタンで自動全画面になります（USBゲームパッド直接押下はブラウザ制限で動作しない場合があります）。
+              </p>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>GREAT の基準 (拡大時間の%まで)</span>
+                  <input id="set-judge-fast-pct" type="number" min="5" max="90" step="1" />
+                </label>
+                <label class="field">
+                  <span>GOOD の基準 (拡大時間の%まで)</span>
+                  <input id="set-judge-normal-pct" type="number" min="10" max="99" step="1" />
+                </label>
+              </div>
+              <label class="check-field">
+                <input id="set-show-live-judge" type="checkbox" />
+                <span>プレー中に押した円の位置へ判定（GREAT／GOOD／LATE）を表示</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>背景色・枠・タッチ設定</h2>
+            <div class="form-stack">
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>背景色（初期: グレー）</span>
+                  <input id="set-bg-color" type="color" />
+                </label>
+                <label class="field">
+                  <span>外枠（基準円）の色</span>
+                  <input id="set-ring-color" type="color" />
+                </label>
+              </div>
+              <label class="field">
+                <span>外枠の太さ (px)</span>
+                <div class="range-row">
+                  <input id="set-ring-width" type="range" min="1" max="10" step="1" />
+                  <span id="set-ring-width-val" class="range-val">3px</span>
+                </div>
+              </label>
+              <label class="check-field">
+                <input id="set-touch-enabled" type="checkbox" />
+                <span>タッチ／マウスクリックで円を直接押せるようにする</span>
+              </label>
+              <label class="check-field">
+                <input id="set-touch-bg-error" type="checkbox" />
+                <span>タッチ時に円の「外側の余白」をタップしてもミス扱いする</span>
+              </label>
+              <label class="field">
+                <span>タッチ判定サイズの倍率（押しやすさ調整）</span>
+                <div class="range-row">
+                  <input id="set-touch-hit-scale" type="range" min="0.8" max="1.4" step="0.05" />
+                  <span id="set-touch-hit-scale-val" class="range-val">1.05x</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>各円の色（初期: 白・黄・緑・青の左右対称）</h2>
+            <div id="set-colors-grid" class="colors-grid"></div>
+            <div class="card-actions">
+              <button id="btn-reset-colors" class="btn btn-small btn-secondary">色を初期値に戻す</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- タブ2: 配置・サイズ調整 -->
+      <div id="tab-layout" class="tab-panel">
+        <div class="card layout-card">
+          <div class="layout-toolbar">
+            <div class="toolbar-group">
+              <label class="check-field inline-check">
+                <input id="chk-layout-mirror" type="checkbox" checked />
+                <span>左右対称ミラー</span>
+              </label>
+              <button id="btn-preset-popn" class="btn btn-small btn-secondary">標準（赤抜き8）</button>
+              <button id="btn-preset-grid" class="btn btn-small btn-secondary">上下2段（4×2）</button>
+              <button id="btn-preset-mobile" class="btn btn-small btn-secondary">スマホ縦（2×4）</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="inline-label">
+                全体サイズ一括:
+                <input id="layout-all-size" type="range" min="10" max="42" step="1" />
+                <span id="layout-all-size-val" class="range-val">25%</span>
+              </label>
+              <button id="btn-layout-reset" class="btn btn-small btn-secondary">均等配置にリセット</button>
+            </div>
+          </div>
+
+          <div id="layout-stage" class="stage stage-editor"></div>
+          <p class="hint-text">円をドラッグして自由に移動できます（タッチ操作も対応）。選択した円は下のスライダー／数値でも微調整できます。</p>
+
+          <div class="layout-selected-bar" id="layout-selected-bar">
+            <strong id="layout-selected-title">ボタン 1（白）</strong>
+            <label>横位置 X (%) <input id="layout-sel-x" type="number" min="2" max="98" step="0.5" /></label>
+            <label>縦位置 Y (%) <input id="layout-sel-y" type="number" min="5" max="95" step="0.5" /></label>
+            <label>大きさ (%) <input id="layout-sel-size" type="number" min="8" max="48" step="0.5" /></label>
+            <input id="layout-sel-size-range" type="range" min="8" max="48" step="0.5" />
+          </div>
+        </div>
+      </div>
+
+      <!-- タブ3: 入力割り当て -->
+      <div id="tab-input" class="tab-panel">
+        <div class="card">
+          <div class="input-header-row">
+            <div>
+              <h2>キー／ゲームパッド割り当て</h2>
+              <p class="hint-text">「変更」を押した後、割り当てたい<strong>キーボードのキー</strong>または<strong>USBポプコンのボタン</strong>を押してください（Escでキャンセル）。</p>
+            </div>
+            <div class="toolbar-group">
+              <button id="btn-reset-bindings" class="btn btn-small btn-secondary">初期値に戻す</button>
+            </div>
+          </div>
+          <div id="bindings-status" class="alert-info hidden"></div>
+          <div class="table-wrap">
+            <table class="data-table" id="bindings-table">
+              <thead>
+                <tr>
+                  <th>ボタン</th>
+                  <th>キーボード</th>
+                  <th>ゲームパッド</th>
+                  <th>変更</th>
+                  <th>動作確認</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="gamepad-debug" class="gamepad-debug"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 5. 譜面エディタ画面 ========== -->
+    <section id="view-chart" class="view" aria-label="譜面エディタ画面">
+      <header class="app-header">
+        <div class="brand">
+          <h1>譜面エディタ</h1>
+          <p class="subtitle">A: 一覧編集（同時・ずらし自由） / B: 叩いて記録</p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-chart-back" class="btn btn-primary">トップへ戻る</button>
+        </div>
+      </header>
+
+      <main class="chart-main">
+        <div class="card chart-toolbar-card">
+          <div class="chart-toolbar">
+            <label class="field inline-field">
+              <span>譜面選択</span>
+              <select id="chart-list-select"></select>
+            </label>
+            <label class="field inline-field">
+              <span>譜面名</span>
+              <input id="chart-name-input" type="text" placeholder="譜面名" />
+            </label>
+            <button id="btn-chart-new" class="btn btn-small btn-secondary">新規作成</button>
+            <button id="btn-chart-duplicate" class="btn btn-small btn-secondary">複製</button>
+            <button id="btn-chart-delete" class="btn btn-small btn-danger-outline">削除</button>
+          </div>
+          <div class="chart-toolbar">
+            <button id="btn-chart-record-toggle" class="btn btn-small btn-danger">● B: 叩いて記録を開始</button>
+            <button id="btn-chart-preview" class="btn btn-small btn-primary">▶ プレビュー再生</button>
+            <button id="btn-chart-export-json" class="btn btn-small btn-secondary">JSON保存</button>
+            <button id="btn-chart-export-csv" class="btn btn-small btn-secondary">CSV保存</button>
+            <label class="btn btn-small btn-secondary file-btn">
+              JSON/CSV読込
+              <input id="input-chart-import" type="file" accept=".json,.csv,application/json,text/csv" hidden />
+            </label>
+          </div>
+          <div id="chart-record-status" class="alert-info hidden"></div>
+        </div>
+
+        <!-- プレビューステージ（プレビュー／記録中のみ表示） -->
+        <div id="chart-live-card" class="card hidden">
+          <div class="preview-header">
+            <span id="chart-live-title">プレビュー再生</span>
+            <button id="btn-chart-live-stop" class="btn btn-small btn-danger">停止</button>
+          </div>
+          <div id="chart-live-stage" class="stage stage-chart-live"></div>
+        </div>
+
+        <div class="card">
+          <div class="chart-notes-toolbar">
+            <h2>A. ノート一覧（同じ出現時刻＝同時押し）</h2>
+            <div class="toolbar-group">
+              <button id="btn-note-add" class="btn btn-small btn-primary">＋ 行を追加</button>
+              <button id="btn-note-sort" class="btn btn-small btn-secondary">時刻順に並べ替え</button>
+              <button id="btn-note-apply-duration" class="btn btn-small btn-secondary">拡大時間を一括適用</button>
+              <button id="btn-note-clear" class="btn btn-small btn-danger-outline">全行クリア</button>
+            </div>
+          </div>
+          <div class="table-wrap table-scroll">
+            <table class="data-table data-table-compact" id="chart-notes-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>出現時刻 (ms)</th>
+                  <th>ボタン (1〜8)</th>
+                  <th>拡大時間 (ms)</th>
+                  <th>色（空欄＝標準色）</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <!-- ========== 印刷／PDF用 A4・1枚レポート ========== -->
+  <div id="print-report" class="print-report" aria-hidden="true"></div>
+
+    <!-- 全スクリプトを1ファイルに統合 -->
+  <script>
+/* ===== js/config.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  const STORAGE_KEY = 'app8r_state_v1';
+
+  const BUTTON_DEFS = [
+    { id: 1, name: '1 (白)', colorName: '白', side: 'left',  mirrorId: 8, defaultKey: 'z', defaultPad: 0, defaultColor: '#f5f5f5' },
+    { id: 2, name: '2 (黄)', colorName: '黄', side: 'left',  mirrorId: 7, defaultKey: 's', defaultPad: 1, defaultColor: '#facc15' },
+    { id: 3, name: '3 (緑)', colorName: '緑', side: 'left',  mirrorId: 6, defaultKey: 'x', defaultPad: 2, defaultColor: '#22c55e' },
+    { id: 4, name: '4 (青)', colorName: '青', side: 'left',  mirrorId: 5, defaultKey: 'd', defaultPad: 3, defaultColor: '#3b82f6' },
+    { id: 5, name: '5 (青)', colorName: '青', side: 'right', mirrorId: 4, defaultKey: 'f', defaultPad: 4, defaultColor: '#3b82f6' },
+    { id: 6, name: '6 (緑)', colorName: '緑', side: 'right', mirrorId: 3, defaultKey: 'v', defaultPad: 5, defaultColor: '#22c55e' },
+    { id: 7, name: '7 (黄)', colorName: '黄', side: 'right', mirrorId: 2, defaultKey: 'g', defaultPad: 6, defaultColor: '#facc15' },
+    { id: 8, name: '8 (白)', colorName: '白', side: 'right', mirrorId: 1, defaultKey: 'b', defaultPad: 7, defaultColor: '#f5f5f5' }
+  ];
+
+  const LAYOUT_PRESETS = {
+    popn: {
+      1: { x: 10, y: 70, size: 25 },
+      2: { x: 20, y: 30, size: 25 },
+      3: { x: 30, y: 70, size: 25 },
+      4: { x: 40, y: 30, size: 25 },
+      5: { x: 60, y: 30, size: 25 },
+      6: { x: 70, y: 70, size: 25 },
+      7: { x: 80, y: 30, size: 25 },
+      8: { x: 90, y: 70, size: 25 }
+    },
+    grid: {
+      1: { x: 15, y: 70, size: 25 },
+      2: { x: 15, y: 30, size: 25 },
+      3: { x: 38.3, y: 70, size: 25 },
+      4: { x: 38.3, y: 30, size: 25 },
+      5: { x: 61.7, y: 30, size: 25 },
+      6: { x: 61.7, y: 70, size: 25 },
+      7: { x: 85, y: 30, size: 25 },
+      8: { x: 85, y: 70, size: 25 }
+    },
+    mobile: {
+      1: { x: 27, y: 16, size: 28 },
+      2: { x: 27, y: 38.5, size: 28 },
+      3: { x: 27, y: 61.5, size: 28 },
+      4: { x: 27, y: 84, size: 28 },
+      5: { x: 73, y: 84, size: 28 },
+      6: { x: 73, y: 61.5, size: 28 },
+      7: { x: 73, y: 38.5, size: 28 },
+      8: { x: 73, y: 16, size: 28 }
+    }
+  };
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function createDefaultColors() {
+    const colors = {};
+    BUTTON_DEFS.forEach((b) => {
+      colors[b.id] = b.defaultColor;
+    });
+    return colors;
+  }
+
+  function createDefaultBindings() {
+    const bindings = {
+      start: { key: 'c', gamepadButton: 8 }
+    };
+    BUTTON_DEFS.forEach((b) => {
+      bindings[b.id] = { key: b.defaultKey, gamepadButton: b.defaultPad };
+    });
+    return bindings;
+  }
+
+  function createSampleCharts() {
+    return [
+      {
+        id: 'sample_basic',
+        name: 'サンプル譜面（単発・同時・ずらし）',
+        notes: [
+          { timeMs: 0, buttonId: 1, durationMs: 2500, color: '' },
+          { timeMs: 3000, buttonId: 8, durationMs: 2500, color: '' },
+          { timeMs: 6000, buttonId: 2, durationMs: 2500, color: '' },
+          { timeMs: 9000, buttonId: 7, durationMs: 2500, color: '' },
+          { timeMs: 12000, buttonId: 3, durationMs: 2500, color: '' },
+          { timeMs: 12000, buttonId: 6, durationMs: 2500, color: '' },
+          { timeMs: 15500, buttonId: 4, durationMs: 2500, color: '' },
+          { timeMs: 16300, buttonId: 5, durationMs: 2500, color: '' },
+          { timeMs: 19500, buttonId: 1, durationMs: 2500, color: '' },
+          { timeMs: 19500, buttonId: 8, durationMs: 2500, color: '' }
+        ]
+      }
+    ];
+  }
+
+  function createDefaultState() {
+    return {
+      subjectId: '',
+      playMode: 'random', // 'random' | 'chart'
+      activeChartId: 'sample_basic',
+      settings: {
+        durationMs: 2500,
+        isiMinMs: 400,
+        isiMaxMs: 1200,
+        endType: 'trials', // 'trials' | 'time'
+        targetTrials: 24,
+        targetSeconds: 60,
+        countdownSec: 3,
+        errorMode: 'continue', // 'continue' | 'stop'
+        simulRate: 0,
+        simulLrPair: true,
+        overlapEnabled: false,
+        overlapMinMs: 400,
+        randomSeed: '',
+        showKeyInPlay: true,
+        soundEnabled: true,
+        autoFullscreen: true,
+        judgeFastPct: 33,
+        judgeNormalPct: 66,
+        showLiveJudge: true,
+        bgColor: '#525866',
+        ringColor: '#d1d5db',
+        ringWidth: 3,
+        touchEnabled: true,
+        touchBgError: false,
+        touchHitScale: 1.05
+      },
+      colors: createDefaultColors(),
+      layout: deepClone(LAYOUT_PRESETS.popn),
+      bindings: createDefaultBindings(),
+      charts: createSampleCharts()
+    };
+  }
+
+  function mergeState(base, saved) {
+    const out = deepClone(base);
+    if (!saved || typeof saved !== 'object') return out;
+    if (typeof saved.subjectId === 'string') out.subjectId = saved.subjectId;
+    if (saved.playMode === 'random' || saved.playMode === 'chart') out.playMode = saved.playMode;
+    if (typeof saved.activeChartId === 'string') out.activeChartId = saved.activeChartId;
+    if (saved.settings && typeof saved.settings === 'object') {
+      Object.assign(out.settings, saved.settings);
+    }
+    if (saved.colors && typeof saved.colors === 'object') {
+      BUTTON_DEFS.forEach((b) => {
+        if (typeof saved.colors[b.id] === 'string') out.colors[b.id] = saved.colors[b.id];
+      });
+    }
+    if (saved.layout && typeof saved.layout === 'object') {
+      BUTTON_DEFS.forEach((b) => {
+        const item = saved.layout[b.id];
+        if (item && typeof item.x === 'number' && typeof item.y === 'number' && typeof item.size === 'number') {
+          out.layout[b.id] = { x: item.x, y: item.y, size: item.size };
+        }
+      });
+    }
+    if (saved.bindings && typeof saved.bindings === 'object') {
+      Object.keys(out.bindings).forEach((k) => {
+        const b = saved.bindings[k];
+        if (b && typeof b === 'object') {
+          out.bindings[k] = {
+            key: typeof b.key === 'string' ? b.key : out.bindings[k].key,
+            gamepadButton: typeof b.gamepadButton === 'number' ? b.gamepadButton : (b.gamepadButton === null ? null : out.bindings[k].gamepadButton)
+          };
+        }
+      });
+    }
+    if (Array.isArray(saved.charts) && saved.charts.length > 0) {
+      out.charts = saved.charts;
+    }
+    if (!out.charts.some((c) => c.id === out.activeChartId)) {
+      out.activeChartId = out.charts[0].id;
+    }
+    return out;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      return mergeState(createDefaultState(), JSON.parse(raw));
+    } catch (e) {
+      console.warn('設定の読み込みに失敗したため初期値を使用します:', e);
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(App8R.state));
+    } catch (e) {
+      console.warn('設定の保存に失敗しました:', e);
+    }
+  }
+
+  function applyVisualVars() {
+    const s = App8R.state.settings;
+    const root = document.documentElement.style;
+    root.setProperty('--stage-bg', s.bgColor || '#525866');
+    root.setProperty('--ring-color', s.ringColor || '#d1d5db');
+    root.setProperty('--ring-width', `${s.ringWidth || 3}px`);
+  }
+
+  function getButtonDef(id) {
+    return BUTTON_DEFS.find((b) => b.id === Number(id));
+  }
+
+  function getCirclePx(layoutItem, stageW, stageH) {
+    const base = Math.min(stageW, stageH);
+    const d = Math.max(24, base * (layoutItem.size / 100));
+    return {
+      cx: (layoutItem.x / 100) * stageW,
+      cy: (layoutItem.y / 100) * stageH,
+      d,
+      r: d / 2
+    };
+  }
+
+  function positionCircleElement(el, buttonId, stageW, stageH) {
+    const item = App8R.state.layout[buttonId];
+    const g = getCirclePx(item, stageW, stageH);
+    el.style.left = `${g.cx}px`;
+    el.style.top = `${g.cy}px`;
+    el.style.width = `${g.d}px`;
+    el.style.height = `${g.d}px`;
+  }
+
+  function createStageNodes(stageEl, options) {
+    const opts = options || {};
+    stageEl.innerHTML = '';
+    const map = {};
+    const rect = stageEl.getBoundingClientRect();
+    const w = rect.width || stageEl.clientWidth || 800;
+    const h = rect.height || stageEl.clientHeight || 450;
+
+    BUTTON_DEFS.forEach((b) => {
+      const node = document.createElement('div');
+      node.className = 'circle-node' + (opts.editor ? ' editor-node' : '');
+      node.dataset.buttonId = String(b.id);
+
+      const dotBg = document.createElement('div');
+      dotBg.className = 'circle-color-dot';
+      dotBg.style.background = App8R.state.colors[b.id];
+      node.appendChild(dotBg);
+
+      const centerDot = document.createElement('div');
+      centerDot.className = 'circle-center-dot';
+      node.appendChild(centerDot);
+
+      const fill = document.createElement('div');
+      fill.className = 'circle-fill';
+      fill.style.background = App8R.state.colors[b.id];
+      node.appendChild(fill);
+
+      if (opts.showLabels !== false) {
+        const label = document.createElement('div');
+        label.className = 'circle-label';
+        const keyText = (App8R.state.bindings[b.id].key || '').toUpperCase();
+        label.innerHTML = opts.compactLabel
+          ? `${b.id}<br><span style="font-size:0.75em;opacity:0.85">${keyText}</span>`
+          : `${b.id}`;
+        node.appendChild(label);
+      }
+
+      positionCircleElement(node, b.id, w, h);
+      stageEl.appendChild(node);
+      map[b.id] = { node, fill, dotBg };
+    });
+
+    return map;
+  }
+
+  function refreshStageNodePositions(stageEl, map) {
+    if (!stageEl || !map) return;
+    const rect = stageEl.getBoundingClientRect();
+    const w = rect.width || stageEl.clientWidth;
+    const h = rect.height || stageEl.clientHeight;
+    if (!w || !h) return;
+    BUTTON_DEFS.forEach((b) => {
+      if (map[b.id]) {
+        positionCircleElement(map[b.id].node, b.id, w, h);
+      }
+    });
+  }
+
+  function getJudgment(rtMs, durationMs) {
+    const s = App8R.state.settings;
+    const fastPct = Math.max(1, Math.min(98, Number(s.judgeFastPct) || 33));
+    const normalPct = Math.max(fastPct + 1, Math.min(99, Number(s.judgeNormalPct) || 66));
+    const dur = Math.max(1, Number(durationMs) || 2500);
+    const ratioPct = (Math.max(0, Number(rtMs) || 0) / dur) * 100;
+
+    if (ratioPct <= fastPct) {
+      return { code: 'fast', label: 'GREAT', shortLabel: 'GREAT', ratioPct, fbClass: 'fb-good', badgeClass: 'judge-fast' };
+    }
+    if (ratioPct <= normalPct) {
+      return { code: 'normal', label: 'GOOD', shortLabel: 'GOOD', ratioPct, fbClass: 'fb-warn', badgeClass: 'judge-normal' };
+    }
+    return { code: 'slow', label: 'LATE', shortLabel: 'LATE', ratioPct, fbClass: 'fb-slow', badgeClass: 'judge-slow' };
+  }
+
+  function formatKeyLabel(key) {
+    if (!key) return '未設定';
+    if (key === ' ') return 'Space';
+    return key.length === 1 ? key.toUpperCase() : key;
+  }
+
+  App8R.STORAGE_KEY = STORAGE_KEY;
+  App8R.BUTTON_DEFS = BUTTON_DEFS;
+  App8R.LAYOUT_PRESETS = LAYOUT_PRESETS;
+  App8R.deepClone = deepClone;
+  App8R.createDefaultColors = createDefaultColors;
+  App8R.createDefaultBindings = createDefaultBindings;
+  App8R.createDefaultState = createDefaultState;
+  App8R.loadState = loadState;
+  App8R.saveState = saveState;
+  App8R.applyVisualVars = applyVisualVars;
+  App8R.getButtonDef = getButtonDef;
+  App8R.getCirclePx = getCirclePx;
+  App8R.positionCircleElement = positionCircleElement;
+  App8R.createStageNodes = createStageNodes;
+  App8R.refreshStageNodePositions = refreshStageNodePositions;
+  App8R.getJudgment = getJudgment;
+  App8R.formatKeyLabel = formatKeyLabel;
+  App8R.state = loadState();
+})();
+
+
+/* ===== js/input.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  let inputListeners = [];
+  let statusListeners = [];
+  let captureState = null; // { targetId, onDone, onCancel }
+  let prevPadButtons = new Map(); // padIndex -> boolean[]
+  let pollTimerId = null;
+  let lastConnectedCount = 0;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(kind) {
+    if (!App8R.state.settings.soundEnabled) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (kind === 'hit') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      } else if (kind === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(210, now);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      } else if (kind === 'miss') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      } else if (kind === 'tick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (kind === 'go') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1040, now);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+    } catch (e) {
+      // 音声再生失敗時は無視
+    }
+  }
+
+  function normalizeKey(e) {
+    if (!e.key) return '';
+    return e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  }
+
+  function emitAction(actionId, source, rawLabel, timestampMs) {
+    const t = typeof timestampMs === 'number' ? timestampMs : performance.now();
+    inputListeners.forEach((fn) => fn(actionId, source, rawLabel, t));
+  }
+
+  function findActionByKey(keyNorm) {
+    const b = App8R.state.bindings;
+    if (b.start && b.start.key && b.start.key.toLowerCase() === keyNorm.toLowerCase()) {
+      return 'start';
+    }
+    for (const def of App8R.BUTTON_DEFS) {
+      const entry = b[def.id];
+      if (entry && entry.key && entry.key.toLowerCase() === keyNorm.toLowerCase()) {
+        return String(def.id);
+      }
+    }
+    return null;
+  }
+
+  function findActionByGamepadButton(btnIndex) {
+    const b = App8R.state.bindings;
+    if (b.start && b.start.gamepadButton === btnIndex) {
+      return 'start';
+    }
+    for (const def of App8R.BUTTON_DEFS) {
+      const entry = b[def.id];
+      if (entry && entry.gamepadButton === btnIndex) {
+        return String(def.id);
+      }
+    }
+    return null;
+  }
+
+  function onKeyDown(e) {
+    if (e.repeat) return;
+    const t = performance.now();
+    const keyNorm = normalizeKey(e);
+    if (!keyNorm) return;
+
+    if (captureState) {
+      e.preventDefault();
+      if (keyNorm === 'Escape') {
+        const cb = captureState.onCancel;
+        captureState = null;
+        if (cb) cb();
+        return;
+      }
+      const targetId = captureState.targetId;
+      App8R.state.bindings[targetId].key = keyNorm;
+      App8R.saveState();
+      const cb = captureState.onDone;
+      captureState = null;
+      if (cb) cb({ type: 'keyboard', value: keyNorm, targetId });
+      return;
+    }
+
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+    const actionId = findActionByKey(keyNorm);
+    if (actionId) {
+      if (keyNorm === ' ') e.preventDefault();
+      emitAction(actionId, 'keyboard', keyNorm, t);
+    }
+  }
+
+  function getConnectedGamepads() {
+    if (!navigator.getGamepads) return [];
+    const list = navigator.getGamepads() || [];
+    const connected = [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && list[i].connected) connected.push(list[i]);
+    }
+    return connected;
+  }
+
+  function notifyPadStatus(connectedList, lastBtnText) {
+    statusListeners.forEach((fn) => fn(connectedList, lastBtnText));
+  }
+
+  function pollGamepads() {
+    const pads = getConnectedGamepads();
+    const t = performance.now();
+
+    if (pads.length !== lastConnectedCount) {
+      lastConnectedCount = pads.length;
+      notifyPadStatus(pads, '');
+    }
+
+    for (const pad of pads) {
+      const prev = prevPadButtons.get(pad.index) || [];
+      const curr = pad.buttons.map((b) => Boolean(b && (b.pressed || b.value > 0.5)));
+
+      for (let i = 0; i < curr.length; i++) {
+        if (curr[i] && !prev[i]) {
+          notifyPadStatus(pads, `${pad.id} / ボタン ${i}`);
+
+          if (captureState) {
+            const targetId = captureState.targetId;
+            App8R.state.bindings[targetId].gamepadButton = i;
+            App8R.saveState();
+            const cb = captureState.onDone;
+            captureState = null;
+            if (cb) cb({ type: 'gamepad', value: i, targetId, padId: pad.id });
+            prevPadButtons.set(pad.index, curr);
+            return;
+          }
+
+          const actionId = findActionByGamepadButton(i);
+          if (actionId) {
+            emitAction(actionId, 'gamepad', `PAD:${i}`, t);
+          }
+        }
+      }
+      prevPadButtons.set(pad.index, curr);
+    }
+  }
+
+  function hitTestStage(stageEl, clientX, clientY) {
+    const rect = stageEl.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const hitScale = Number(App8R.state.settings.touchHitScale) || 1.05;
+
+    let bestId = null;
+    let bestDist = Infinity;
+
+    for (const def of App8R.BUTTON_DEFS) {
+      const g = App8R.getCirclePx(App8R.state.layout[def.id], rect.width, rect.height);
+      const dx = px - g.cx;
+      const dy = py - g.cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= g.r * hitScale && dist < bestDist) {
+        bestDist = dist;
+        bestId = def.id;
+      }
+    }
+    return bestId;
+  }
+
+  function attachStagePointerHandler(stageEl, onHitCircle, onBackgroundTap) {
+    function handler(e) {
+      if (!App8R.state.settings.touchEnabled) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      const t = performance.now();
+      const hitId = hitTestStage(stageEl, e.clientX, e.clientY);
+      if (hitId !== null) {
+        onHitCircle(String(hitId), e.pointerType || 'touch', t);
+      } else if (onBackgroundTap) {
+        onBackgroundTap(e.pointerType || 'touch', t);
+      }
+    }
+    stageEl.addEventListener('pointerdown', handler, { passive: false });
+    return () => stageEl.removeEventListener('pointerdown', handler);
+  }
+
+  function init() {
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('gamepadconnected', () => notifyPadStatus(getConnectedGamepads(), ''));
+    window.addEventListener('gamepaddisconnected', () => notifyPadStatus(getConnectedGamepads(), ''));
+    if (!pollTimerId) {
+      pollTimerId = window.setInterval(pollGamepads, 4);
+    }
+    notifyPadStatus(getConnectedGamepads(), '');
+  }
+
+  function subscribe(fn) {
+    inputListeners.push(fn);
+    return () => {
+      inputListeners = inputListeners.filter((f) => f !== fn);
+    };
+  }
+
+  function subscribeStatus(fn) {
+    statusListeners.push(fn);
+    fn(getConnectedGamepads(), '');
+    return () => {
+      statusListeners = statusListeners.filter((f) => f !== fn);
+    };
+  }
+
+  function startCapture(targetId, onDone, onCancel) {
+    captureState = { targetId, onDone, onCancel };
+  }
+
+  function cancelCapture() {
+    if (captureState) {
+      const cb = captureState.onCancel;
+      captureState = null;
+      if (cb) cb();
+    }
+  }
+
+  function isCapturing() {
+    return Boolean(captureState);
+  }
+
+  App8R.input = {
+    init,
+    subscribe,
+    subscribeStatus,
+    startCapture,
+    cancelCapture,
+    isCapturing,
+    getConnectedGamepads,
+    attachStagePointerHandler,
+    hitTestStage,
+    playTone,
+    ensureAudio
+  };
+})();
+
+
+/* ===== js/layout-editor.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  let stageEl = null;
+  let nodes = null;
+  let selectedId = 1;
+  let dragging = null; // { id, pointerId, startX, startY, origX, origY, stageW, stageH }
+  let onChangeCallback = null;
+
+  function clamp(v, min, max) {
+    return Math.min(max, Math.max(min, v));
+  }
+
+  function roundHalf(v) {
+    return Math.round(v * 2) / 2;
+  }
+
+  function syncMirror(id) {
+    const chk = document.getElementById('chk-layout-mirror');
+    if (!chk || !chk.checked) return;
+    const def = App8R.getButtonDef(id);
+    if (!def) return;
+    const src = App8R.state.layout[id];
+    App8R.state.layout[def.mirrorId] = {
+      x: roundHalf(clamp(100 - src.x, 2, 98)),
+      y: roundHalf(clamp(src.y, 5, 95)),
+      size: roundHalf(clamp(src.size, 8, 48))
+    };
+  }
+
+  function updateSelectedUI() {
+    const def = App8R.getButtonDef(selectedId);
+    const item = App8R.state.layout[selectedId];
+    if (!def || !item) return;
+
+    document.getElementById('layout-selected-title').textContent = `選択中: ボタン ${def.name}`;
+    document.getElementById('layout-sel-x').value = item.x;
+    document.getElementById('layout-sel-y').value = item.y;
+    document.getElementById('layout-sel-size').value = item.size;
+    document.getElementById('layout-sel-size-range').value = item.size;
+
+    const allSizeSlider = document.getElementById('layout-all-size');
+    const allSizeVal = document.getElementById('layout-all-size-val');
+    if (allSizeSlider && allSizeVal) {
+      allSizeSlider.value = item.size;
+      allSizeVal.textContent = `${item.size}%`;
+    }
+
+    if (nodes) {
+      App8R.BUTTON_DEFS.forEach((b) => {
+        if (nodes[b.id]) {
+          nodes[b.id].node.classList.toggle('editor-selected', b.id === selectedId);
+        }
+      });
+    }
+  }
+
+  function render() {
+    if (!stageEl) return;
+    nodes = App8R.createStageNodes(stageEl, { editor: true, compactLabel: true });
+    App8R.BUTTON_DEFS.forEach((b) => {
+      const el = nodes[b.id].node;
+      el.addEventListener('pointerdown', (e) => onPointerDown(e, b.id));
+    });
+    updateSelectedUI();
+  }
+
+  function refreshPositions() {
+    if (!stageEl || !nodes) return;
+    App8R.refreshStageNodePositions(stageEl, nodes);
+  }
+
+  function notifyChange() {
+    App8R.saveState();
+    refreshPositions();
+    updateSelectedUI();
+    if (onChangeCallback) onChangeCallback();
+  }
+
+  function onPointerDown(e, id) {
+    e.preventDefault();
+    e.stopPropagation();
+    selectedId = id;
+    updateSelectedUI();
+
+    const rect = stageEl.getBoundingClientRect();
+    const item = App8R.state.layout[id];
+    dragging = {
+      id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: item.x,
+      origY: item.y,
+      stageW: rect.width || 1,
+      stageH: rect.height || 1
+    };
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (_) {}
+  }
+
+  function onPointerMove(e) {
+    if (!dragging || e.pointerId !== dragging.pointerId) return;
+    e.preventDefault();
+    const dxPct = ((e.clientX - dragging.startX) / dragging.stageW) * 100;
+    const dyPct = ((e.clientY - dragging.startY) / dragging.stageH) * 100;
+    const item = App8R.state.layout[dragging.id];
+    item.x = roundHalf(clamp(dragging.origX + dxPct, 2, 98));
+    item.y = roundHalf(clamp(dragging.origY + dyPct, 5, 95));
+    syncMirror(dragging.id);
+    refreshPositions();
+    updateSelectedUI();
+  }
+
+  function onPointerUp(e) {
+    if (!dragging || e.pointerId !== dragging.pointerId) return;
+    dragging = null;
+    notifyChange();
+  }
+
+  function applyPreset(name) {
+    const preset = App8R.LAYOUT_PRESETS[name];
+    if (!preset) return;
+    App8R.state.layout = App8R.deepClone(preset);
+    notifyChange();
+  }
+
+  function init(onChange) {
+    onChangeCallback = onChange;
+    stageEl = document.getElementById('layout-stage');
+    if (!stageEl) return;
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+
+    document.getElementById('btn-preset-popn').addEventListener('click', () => applyPreset('popn'));
+    document.getElementById('btn-preset-grid').addEventListener('click', () => applyPreset('grid'));
+    document.getElementById('btn-preset-mobile').addEventListener('click', () => applyPreset('mobile'));
+    document.getElementById('btn-layout-reset').addEventListener('click', () => applyPreset('popn'));
+
+    document.getElementById('layout-all-size').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      document.getElementById('layout-all-size-val').textContent = `${val}%`;
+      App8R.BUTTON_DEFS.forEach((b) => {
+        App8R.state.layout[b.id].size = val;
+      });
+      refreshPositions();
+      updateSelectedUI();
+      App8R.saveState();
+      if (onChangeCallback) onChangeCallback();
+    });
+
+    document.getElementById('layout-sel-x').addEventListener('input', (e) => {
+      const val = clamp(Number(e.target.value) || 0, 2, 98);
+      App8R.state.layout[selectedId].x = roundHalf(val);
+      syncMirror(selectedId);
+      notifyChange();
+    });
+
+    document.getElementById('layout-sel-y').addEventListener('input', (e) => {
+      const val = clamp(Number(e.target.value) || 0, 5, 95);
+      App8R.state.layout[selectedId].y = roundHalf(val);
+      syncMirror(selectedId);
+      notifyChange();
+    });
+
+    function onSelSizeChange(valRaw) {
+      const val = clamp(Number(valRaw) || 20, 8, 48);
+      App8R.state.layout[selectedId].size = roundHalf(val);
+      syncMirror(selectedId);
+      notifyChange();
+    }
+
+    document.getElementById('layout-sel-size').addEventListener('input', (e) => onSelSizeChange(e.target.value));
+    document.getElementById('layout-sel-size-range').addEventListener('input', (e) => onSelSizeChange(e.target.value));
+
+    render();
+  }
+
+  App8R.layoutEditor = {
+    init,
+    render,
+    refreshPositions
+  };
+})();
+
+
+/* ===== js/chart.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  let isRecording = false;
+  let recordStartTime = null;
+  let previewRafId = null;
+  let previewStartTime = null;
+  let previewNotes = [];
+  let liveNodes = null;
+  let detachLivePointer = null;
+  let unsubscribeInput = null;
+  let onChartsChanged = null;
+
+  function getActiveChart() {
+    let chart = App8R.state.charts.find((c) => c.id === App8R.state.activeChartId);
+    if (!chart) {
+      chart = App8R.state.charts[0];
+      if (chart) App8R.state.activeChartId = chart.id;
+    }
+    return chart;
+  }
+
+  function genId() {
+    return 'chart_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+  }
+
+  function downloadBlob(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function renderChartSelectors() {
+    const listSel = document.getElementById('chart-list-select');
+    const homeSel = document.getElementById('select-active-chart');
+    const chart = getActiveChart();
+
+    [listSel, homeSel].forEach((sel) => {
+      if (!sel) return;
+      sel.innerHTML = '';
+      App8R.state.charts.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.notes.length}個)`;
+        if (chart && c.id === chart.id) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    });
+
+    const nameInput = document.getElementById('chart-name-input');
+    if (nameInput && chart) {
+      nameInput.value = chart.name;
+    }
+  }
+
+  function renderNotesTable() {
+    const tbody = document.querySelector('#chart-notes-table tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const chart = getActiveChart();
+    if (!chart) return;
+
+    chart.notes.forEach((note, idx) => {
+      const tr = document.createElement('tr');
+
+      const tdIdx = document.createElement('td');
+      tdIdx.textContent = String(idx + 1);
+      tr.appendChild(tdIdx);
+
+      const tdTime = document.createElement('td');
+      const inTime = document.createElement('input');
+      inTime.type = 'number';
+      inTime.min = '0';
+      inTime.step = '50';
+      inTime.style.width = '100px';
+      inTime.value = note.timeMs;
+      inTime.addEventListener('change', () => {
+        note.timeMs = Math.max(0, Math.round(Number(inTime.value) || 0));
+        App8R.saveState();
+      });
+      tdTime.appendChild(inTime);
+      tr.appendChild(tdTime);
+
+      const tdBtn = document.createElement('td');
+      const selBtn = document.createElement('select');
+      App8R.BUTTON_DEFS.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = String(b.id);
+        opt.textContent = b.name;
+        if (Number(note.buttonId) === b.id) opt.selected = true;
+        selBtn.appendChild(opt);
+      });
+      selBtn.addEventListener('change', () => {
+        note.buttonId = Number(selBtn.value);
+        App8R.saveState();
+      });
+      tdBtn.appendChild(selBtn);
+      tr.appendChild(tdBtn);
+
+      const tdDur = document.createElement('td');
+      const inDur = document.createElement('input');
+      inDur.type = 'number';
+      inDur.min = '200';
+      inDur.max = '10000';
+      inDur.step = '50';
+      inDur.style.width = '90px';
+      inDur.value = note.durationMs || App8R.state.settings.durationMs;
+      inDur.addEventListener('change', () => {
+        note.durationMs = Math.max(200, Math.round(Number(inDur.value) || App8R.state.settings.durationMs));
+        App8R.saveState();
+      });
+      tdDur.appendChild(inDur);
+      tr.appendChild(tdDur);
+
+      const tdColor = document.createElement('td');
+      const wrap = document.createElement('div');
+      wrap.style.display = 'flex';
+      wrap.style.alignItems = 'center';
+      wrap.style.gap = '6px';
+      const inColor = document.createElement('input');
+      inColor.type = 'color';
+      inColor.value = note.color || App8R.state.colors[note.buttonId] || '#ffffff';
+      inColor.style.width = '36px';
+      inColor.style.height = '26px';
+      inColor.addEventListener('input', () => {
+        note.color = inColor.value;
+        inColorText.textContent = inColor.value;
+        App8R.saveState();
+      });
+      const inColorText = document.createElement('span');
+      inColorText.style.fontSize = '0.78rem';
+      inColorText.style.color = 'var(--text-muted)';
+      inColorText.textContent = note.color ? note.color : '標準';
+      const btnClearCol = document.createElement('button');
+      btnClearCol.className = 'btn btn-small btn-secondary';
+      btnClearCol.textContent = '標準';
+      btnClearCol.style.padding = '2px 6px';
+      btnClearCol.addEventListener('click', () => {
+        note.color = '';
+        inColor.value = App8R.state.colors[note.buttonId] || '#ffffff';
+        inColorText.textContent = '標準';
+        App8R.saveState();
+      });
+      wrap.appendChild(inColor);
+      wrap.appendChild(inColorText);
+      wrap.appendChild(btnClearCol);
+      tdColor.appendChild(wrap);
+      tr.appendChild(tdColor);
+
+      const tdOps = document.createElement('td');
+      const btnDup = document.createElement('button');
+      btnDup.className = 'btn btn-small btn-secondary';
+      btnDup.textContent = '複製';
+      btnDup.addEventListener('click', () => {
+        chart.notes.splice(idx + 1, 0, App8R.deepClone(note));
+        syncChartUI();
+      });
+      const btnDel = document.createElement('button');
+      btnDel.className = 'btn btn-small btn-danger-outline';
+      btnDel.textContent = '削除';
+      btnDel.style.marginLeft = '4px';
+      btnDel.addEventListener('click', () => {
+        chart.notes.splice(idx, 1);
+        syncChartUI();
+      });
+      tdOps.appendChild(btnDup);
+      tdOps.appendChild(btnDel);
+      tr.appendChild(tdOps);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function syncChartUI() {
+    App8R.saveState();
+    renderChartSelectors();
+    renderNotesTable();
+    if (onChartsChanged) onChartsChanged();
+  }
+
+  function showLiveCard(title) {
+    const card = document.getElementById('chart-live-card');
+    const stage = document.getElementById('chart-live-stage');
+    document.getElementById('chart-live-title').textContent = title;
+    card.classList.remove('hidden');
+    liveNodes = App8R.createStageNodes(stage, { compactLabel: true });
+    if (detachLivePointer) {
+      detachLivePointer();
+      detachLivePointer = null;
+    }
+    detachLivePointer = App8R.input.attachStagePointerHandler(stage, (btnId, _src, t) => {
+      if (isRecording) {
+        handleRecordInput(btnId, t);
+      }
+    });
+  }
+
+  function hideLiveCard() {
+    if (detachLivePointer) {
+      detachLivePointer();
+      detachLivePointer = null;
+    }
+    const card = document.getElementById('chart-live-card');
+    card.classList.add('hidden');
+    liveNodes = null;
+  }
+
+  function flashLiveCircle(buttonId) {
+    if (!liveNodes || !liveNodes[buttonId]) return;
+    const item = liveNodes[buttonId];
+    item.fill.style.background = App8R.state.colors[buttonId];
+    item.fill.style.transform = 'translate(-50%, -50%) scale(1)';
+    item.node.classList.add('flash-hit');
+    window.setTimeout(() => {
+      if (item && item.fill) {
+        item.fill.style.transform = 'translate(-50%, -50%) scale(0)';
+        item.node.classList.remove('flash-hit');
+      }
+    }, 150);
+  }
+
+  function handleRecordInput(actionId, t) {
+    if (!isRecording) return;
+    const btnId = Number(actionId);
+    if (!btnId || btnId < 1 || btnId > 8) return;
+
+    const chart = getActiveChart();
+    if (!chart) return;
+
+    if (recordStartTime === null) {
+      recordStartTime = t;
+    }
+    const relMs = Math.round(t - recordStartTime);
+    chart.notes.push({
+      timeMs: relMs,
+      buttonId: btnId,
+      durationMs: App8R.state.settings.durationMs,
+      color: ''
+    });
+
+    flashLiveCircle(btnId);
+    App8R.input.playTone('hit');
+
+    const statusEl = document.getElementById('chart-record-status');
+    statusEl.textContent = `記録中... 最後に記録: ボタン${btnId} @ ${relMs} ms（合計 ${chart.notes.length} 個）`;
+    syncChartUI();
+  }
+
+  function startRecording() {
+    stopPreview();
+    isRecording = true;
+    recordStartTime = null;
+    const btn = document.getElementById('btn-chart-record-toggle');
+    btn.textContent = '■ B: 記録を停止';
+    const statusEl = document.getElementById('chart-record-status');
+    statusEl.classList.remove('hidden');
+    statusEl.textContent = '記録待機中：最初のボタン（キーボード／ポプコン／下の円タップ）を押した瞬間が 0 ms になります。';
+    showLiveCard('B: 叩いて記録（上の円を直接タップしても記録できます）');
+
+    if (unsubscribeInput) unsubscribeInput();
+    unsubscribeInput = App8R.input.subscribe((actionId, _src, _raw, t) => {
+      handleRecordInput(actionId, t);
+    });
+  }
+
+  function stopRecording() {
+    if (!isRecording) return;
+    isRecording = false;
+    recordStartTime = null;
+    if (unsubscribeInput) {
+      unsubscribeInput();
+      unsubscribeInput = null;
+    }
+    const btn = document.getElementById('btn-chart-record-toggle');
+    btn.textContent = '● B: 叩いて記録を開始';
+    const statusEl = document.getElementById('chart-record-status');
+    statusEl.classList.add('hidden');
+    hideLiveCard();
+    const chart = getActiveChart();
+    if (chart) {
+      chart.notes.sort((a, b) => a.timeMs - b.timeMs || a.buttonId - b.buttonId);
+      syncChartUI();
+    }
+  }
+
+  function startPreview() {
+    stopRecording();
+    stopPreview();
+    const chart = getActiveChart();
+    if (!chart || chart.notes.length === 0) return;
+
+    previewNotes = chart.notes
+      .map((n) => ({
+        timeMs: Number(n.timeMs) || 0,
+        buttonId: Number(n.buttonId),
+        durationMs: Number(n.durationMs) || App8R.state.settings.durationMs,
+        color: n.color || App8R.state.colors[n.buttonId]
+      }))
+      .sort((a, b) => a.timeMs - b.timeMs);
+
+    showLiveCard(`プレビュー再生: ${chart.name}`);
+    previewStartTime = performance.now();
+
+    function tick(now) {
+      const elapsed = now - previewStartTime;
+      const activeScale = {};
+
+      previewNotes.forEach((n) => {
+        if (elapsed >= n.timeMs && elapsed <= n.timeMs + n.durationMs) {
+          const p = (elapsed - n.timeMs) / n.durationMs;
+          const prev = activeScale[n.buttonId];
+          if (!prev || p > prev.p) {
+            activeScale[n.buttonId] = { p, color: n.color };
+          }
+        }
+      });
+
+      App8R.BUTTON_DEFS.forEach((b) => {
+        if (!liveNodes || !liveNodes[b.id]) return;
+        const info = activeScale[b.id];
+        if (info) {
+          liveNodes[b.id].fill.style.background = info.color;
+          liveNodes[b.id].fill.style.transform = `translate(-50%, -50%) scale(${Math.min(1, info.p)})`;
+        } else {
+          liveNodes[b.id].fill.style.transform = 'translate(-50%, -50%) scale(0)';
+        }
+      });
+
+      const lastEnd = previewNotes.reduce((m, n) => Math.max(m, n.timeMs + n.durationMs), 0);
+      if (elapsed <= lastEnd + 300) {
+        previewRafId = requestAnimationFrame(tick);
+      } else {
+        stopPreview();
+      }
+    }
+
+    previewRafId = requestAnimationFrame(tick);
+  }
+
+  function stopPreview() {
+    if (previewRafId !== null) {
+      cancelAnimationFrame(previewRafId);
+      previewRafId = null;
+    }
+    if (!isRecording) {
+      hideLiveCard();
+    }
+  }
+
+  function stopAllLive() {
+    stopRecording();
+    stopPreview();
+  }
+
+  function exportJson() {
+    const chart = getActiveChart();
+    if (!chart) return;
+    const safeName = (chart.name || 'chart').replace(/[\\/:*?"<>|]/g, '_');
+    downloadBlob(JSON.stringify(chart, null, 2), `${safeName}.json`, 'application/json;charset=utf-8');
+  }
+
+  function exportCsv() {
+    const chart = getActiveChart();
+    if (!chart) return;
+    const safeName = (chart.name || 'chart').replace(/[\\/:*?"<>|]/g, '_');
+    const lines = ['time_ms,button_id,duration_ms,color'];
+    chart.notes.forEach((n) => {
+      lines.push(`${n.timeMs},${n.buttonId},${n.durationMs || App8R.state.settings.durationMs},${n.color || ''}`);
+    });
+    downloadBlob('\uFEFF' + lines.join('\r\n'), `${safeName}.csv`, 'text/csv;charset=utf-8');
+  }
+
+  function parseImportedCsv(text, filename) {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const notes = [];
+    lines.forEach((line, idx) => {
+      if (idx === 0 && /time/i.test(line)) return;
+      const cols = line.split(',').map((c) => c.trim());
+      if (cols.length < 2) return;
+      const timeMs = Math.max(0, Math.round(Number(cols[0]) || 0));
+      const buttonId = Math.min(8, Math.max(1, Math.round(Number(cols[1]) || 1)));
+      const durationMs = cols[2] ? Math.max(200, Math.round(Number(cols[2]) || App8R.state.settings.durationMs)) : App8R.state.settings.durationMs;
+      const color = cols[3] || '';
+      notes.push({ timeMs, buttonId, durationMs, color });
+    });
+    return {
+      id: genId(),
+      name: filename.replace(/\.[^.]+$/, '') || '読込譜面',
+      notes
+    };
+  }
+
+  function importFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      try {
+        let imported = null;
+        if (file.name.toLowerCase().endsWith('.json') || text.trim().startsWith('{')) {
+          const obj = JSON.parse(text);
+          if (!obj || !Array.isArray(obj.notes)) throw new Error('notes 配列がありません');
+          imported = {
+            id: genId(),
+            name: String(obj.name || file.name.replace(/\.[^.]+$/, '')),
+            notes: obj.notes.map((n) => ({
+              timeMs: Math.max(0, Math.round(Number(n.timeMs) || 0)),
+              buttonId: Math.min(8, Math.max(1, Math.round(Number(n.buttonId) || 1))),
+              durationMs: Math.max(200, Math.round(Number(n.durationMs) || App8R.state.settings.durationMs)),
+              color: typeof n.color === 'string' ? n.color : ''
+            }))
+          };
+        } else {
+          imported = parseImportedCsv(text, file.name);
+        }
+        if (!imported.notes.length) {
+          alert('読み込めるノートが見つかりませんでした。');
+          return;
+        }
+        App8R.state.charts.push(imported);
+        App8R.state.activeChartId = imported.id;
+        syncChartUI();
+      } catch (err) {
+        alert('譜面ファイルの読み込みに失敗しました: ' + err.message);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function init(onChanged) {
+    onChartsChanged = onChanged;
+
+    document.getElementById('chart-list-select').addEventListener('change', (e) => {
+      stopAllLive();
+      App8R.state.activeChartId = e.target.value;
+      syncChartUI();
+    });
+
+    document.getElementById('chart-name-input').addEventListener('input', (e) => {
+      const chart = getActiveChart();
+      if (!chart) return;
+      chart.name = e.target.value;
+      App8R.saveState();
+      renderChartSelectors();
+      if (onChartsChanged) onChartsChanged();
+    });
+
+    document.getElementById('btn-chart-new').addEventListener('click', () => {
+      stopAllLive();
+      const chart = {
+        id: genId(),
+        name: `新規譜面 ${App8R.state.charts.length + 1}`,
+        notes: []
+      };
+      App8R.state.charts.push(chart);
+      App8R.state.activeChartId = chart.id;
+      syncChartUI();
+    });
+
+    document.getElementById('btn-chart-duplicate').addEventListener('click', () => {
+      const src = getActiveChart();
+      if (!src) return;
+      stopAllLive();
+      const copy = App8R.deepClone(src);
+      copy.id = genId();
+      copy.name = `${src.name} (コピー)`;
+      App8R.state.charts.push(copy);
+      App8R.state.activeChartId = copy.id;
+      syncChartUI();
+    });
+
+    document.getElementById('btn-chart-delete').addEventListener('click', () => {
+      if (App8R.state.charts.length <= 1) {
+        alert('最後の1譜面は削除できません。');
+        return;
+      }
+      const chart = getActiveChart();
+      if (!chart || !confirm(`「${chart.name}」を削除しますか？`)) return;
+      stopAllLive();
+      App8R.state.charts = App8R.state.charts.filter((c) => c.id !== chart.id);
+      App8R.state.activeChartId = App8R.state.charts[0].id;
+      syncChartUI();
+    });
+
+    document.getElementById('btn-note-add').addEventListener('click', () => {
+      const chart = getActiveChart();
+      if (!chart) return;
+      const last = chart.notes[chart.notes.length - 1];
+      const nextTime = last ? last.timeMs + 1000 : 0;
+      chart.notes.push({
+        timeMs: nextTime,
+        buttonId: last ? (last.buttonId % 8) + 1 : 1,
+        durationMs: App8R.state.settings.durationMs,
+        color: ''
+      });
+      syncChartUI();
+    });
+
+    document.getElementById('btn-note-sort').addEventListener('click', () => {
+      const chart = getActiveChart();
+      if (!chart) return;
+      chart.notes.sort((a, b) => a.timeMs - b.timeMs || a.buttonId - b.buttonId);
+      syncChartUI();
+    });
+
+    document.getElementById('btn-note-apply-duration').addEventListener('click', () => {
+      const chart = getActiveChart();
+      if (!chart) return;
+      const dur = App8R.state.settings.durationMs;
+      if (!confirm(`全ノートの拡大時間を設定値（${dur} ms）に統一しますか？`)) return;
+      chart.notes.forEach((n) => { n.durationMs = dur; });
+      syncChartUI();
+    });
+
+    document.getElementById('btn-note-clear').addEventListener('click', () => {
+      const chart = getActiveChart();
+      if (!chart || !chart.notes.length) return;
+      if (!confirm('この譜面の全行を削除しますか？')) return;
+      chart.notes = [];
+      syncChartUI();
+    });
+
+    document.getElementById('btn-chart-record-toggle').addEventListener('click', () => {
+      if (isRecording) stopRecording();
+      else startRecording();
+    });
+
+    document.getElementById('btn-chart-preview').addEventListener('click', startPreview);
+    document.getElementById('btn-chart-live-stop').addEventListener('click', stopAllLive);
+    document.getElementById('btn-chart-export-json').addEventListener('click', exportJson);
+    document.getElementById('btn-chart-export-csv').addEventListener('click', exportCsv);
+
+    document.getElementById('input-chart-import').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importFile(file);
+      e.target.value = '';
+    });
+
+    renderChartSelectors();
+    renderNotesTable();
+  }
+
+  App8R.chartEditor = {
+    init,
+    getActiveChart,
+    renderChartSelectors,
+    renderNotesTable,
+    stopAllLive,
+    downloadBlob,
+    refreshLivePositions: () => {
+      const stage = document.getElementById('chart-live-stage');
+      if (stage && liveNodes) App8R.refreshStageNodePositions(stage, liveNodes);
+    }
+  };
+})();
+
+
+/* ===== js/stats.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  function calcMetrics(values) {
+    if (!values.length) {
+      return { count: 0, mean: null, median: null, sd: null, min: null, max: null };
+    }
+    const sorted = values.slice().sort((a, b) => a - b);
+    const n = sorted.length;
+    const sum = sorted.reduce((acc, v) => acc + v, 0);
+    const mean = sum / n;
+    const median = n % 2 === 1
+      ? sorted[(n - 1) / 2]
+      : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+    let sd = 0;
+    if (n >= 2) {
+      const variance = sorted.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (n - 1);
+      sd = Math.sqrt(variance);
+    }
+    return {
+      count: n,
+      mean,
+      median,
+      sd,
+      min: sorted[0],
+      max: sorted[n - 1]
+    };
+  }
+
+  function fmt(v, digits) {
+    if (v === null || v === undefined || Number.isNaN(v)) return '-';
+    return v.toFixed(typeof digits === 'number' ? digits : 1);
+  }
+
+  function csvEscape(val) {
+    const s = val === null || val === undefined ? '' : String(val);
+    if (/[",\r\n]/.test(s)) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }
+
+  function computeSessionSummary(session) {
+    const events = session.events.map((ev) => {
+      const copy = Object.assign({}, ev, { lrDiffMs: null });
+      if (copy.eventType === 'hit' && copy.rtMs !== null && copy.durationMs) {
+        if (!copy.judgment) {
+          const j = App8R.getJudgment(copy.rtMs, copy.durationMs);
+          copy.judgment = j.code;
+          copy.judgmentLabel = j.label;
+          copy.rtRatioPct = j.ratioPct;
+        }
+      }
+      return copy;
+    });
+
+    // 同時押しペアの左右時間差 (right_rt - left_rt) を算出
+    const groups = new Map();
+    events.forEach((ev) => {
+      if (!ev.isSimultaneous || ev.eventType !== 'hit') return;
+      if (!groups.has(ev.groupId)) groups.set(ev.groupId, []);
+      groups.get(ev.groupId).push(ev);
+    });
+
+    const lrDiffs = [];
+    groups.forEach((list) => {
+      const leftHit = list.find((e) => e.side === 'left');
+      const rightHit = list.find((e) => e.side === 'right');
+      if (leftHit && rightHit) {
+        const diff = rightHit.rtMs - leftHit.rtMs; // +なら左が速い / -なら右が速い
+        leftHit.lrDiffMs = diff;
+        rightHit.lrDiffMs = diff;
+        lrDiffs.push(diff);
+      }
+    });
+
+    const hits = events.filter((e) => e.eventType === 'hit');
+    const misses = events.filter((e) => e.eventType === 'miss');
+    const wrongKeys = events.filter((e) => e.eventType === 'wrong_key');
+    const flyings = events.filter((e) => e.eventType === 'flying');
+    const fastCount = hits.filter((e) => e.judgment === 'fast').length;
+    const normalCount = hits.filter((e) => e.judgment === 'normal').length;
+    const slowCount = hits.filter((e) => e.judgment === 'slow').length;
+
+    const overall = calcMetrics(hits.map((e) => e.rtMs));
+    const left = calcMetrics(hits.filter((e) => e.side === 'left').map((e) => e.rtMs));
+    const right = calcMetrics(hits.filter((e) => e.side === 'right').map((e) => e.rtMs));
+    const lrDiffMetrics = calcMetrics(lrDiffs);
+    const lrAbsMetrics = calcMetrics(lrDiffs.map((d) => Math.abs(d)));
+
+    const byButton = App8R.BUTTON_DEFS.map((b) => {
+      const bHits = hits.filter((e) => e.buttonId === b.id);
+      const bMisses = misses.filter((e) => e.buttonId === b.id);
+      const bWrongs = wrongKeys.filter((e) => e.buttonId === b.id);
+      return {
+        def: b,
+        hitCount: bHits.length,
+        missCount: bMisses.length,
+        wrongCount: bWrongs.length,
+        metrics: calcMetrics(bHits.map((e) => e.rtMs))
+      };
+    });
+
+    return {
+      session,
+      events,
+      hitCount: hits.length,
+      missCount: misses.length,
+      wrongCount: wrongKeys.length,
+      flyingCount: flyings.length,
+      fastCount,
+      normalCount,
+      slowCount,
+      overall,
+      left,
+      right,
+      lrDiffMetrics,
+      lrAbsMetrics,
+      byButton
+    };
+  }
+
+  function renderResults(summary) {
+    const { session, events } = summary;
+    const modeLabel = session.mode === 'chart' ? `固定譜面（${session.chartName}）` : 'ランダム（左右同率）';
+    const errLabel = session.errorMode === 'stop' ? '即終了モード' : '継続モード';
+    const subj = session.subjectId ? `ID: ${session.subjectId} / ` : '';
+    document.getElementById('result-meta').textContent =
+      `${subj}${modeLabel} / ${errLabel} / ${session.datetime} / 計測時間: ${(session.elapsedMs / 1000).toFixed(1)}秒`;
+
+    const banner = document.getElementById('result-stop-banner');
+    if (session.stopReason) {
+      banner.textContent = `終了理由: ${session.stopReason}`;
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    const totalTargets = summary.hitCount + summary.missCount;
+    const acc = totalTargets > 0 ? ((summary.hitCount / totalTargets) * 100).toFixed(1) : '-';
+
+    const kpis = [
+      { label: '平均反応時間', value: `${fmt(summary.overall.mean)} ms`, sub: `中央値 ${fmt(summary.overall.median)} ms` },
+      { label: '標準偏差 / 範囲', value: `${fmt(summary.overall.sd)} ms`, sub: `${fmt(summary.overall.min)}〜${fmt(summary.overall.max)} ms` },
+      { label: '正答 / 見逃し', value: `${summary.hitCount} / ${summary.missCount}`, sub: `正答率 ${acc}%` },
+      { label: 'お手つき / フライング', value: `${summary.wrongCount} / ${summary.flyingCount}`, sub: `エラー合計 ${summary.wrongCount + summary.flyingCount + summary.missCount}` }
+    ];
+
+    const kpiEl = document.getElementById('result-kpis');
+    kpiEl.innerHTML = kpis.map((k) => `
+      <div class="kpi-card">
+        <span class="kpi-label">${k.label}</span>
+        <span class="kpi-value">${k.value}</span>
+        <span class="kpi-sub">${k.sub}</span>
+      </div>
+    `).join('');
+
+    const fastThresh = Number(session.judgeFastPct || App8R.state.settings.judgeFastPct || 33);
+    const normalThresh = Number(session.judgeNormalPct || App8R.state.settings.judgeNormalPct || 66);
+    const pctOfHits = (c) => (summary.hitCount > 0 ? `${((c / summary.hitCount) * 100).toFixed(1)}%` : '-');
+    const judgeGrid = document.getElementById('result-judge-grid');
+    judgeGrid.innerHTML = `
+      <div class="lr-box judge-card judge-card-fast">
+        <span class="title"><span class="judge-pill judge-fast">GREAT</span>（〜${fastThresh}%）</span>
+        <span class="big fb-good">${summary.fastCount} 回</span>
+        <span class="detail">正答中の割合 ${pctOfHits(summary.fastCount)}</span>
+      </div>
+      <div class="lr-box judge-card judge-card-normal">
+        <span class="title"><span class="judge-pill judge-normal">GOOD</span>（${fastThresh}%超〜${normalThresh}%）</span>
+        <span class="big fb-warn">${summary.normalCount} 回</span>
+        <span class="detail">正答中の割合 ${pctOfHits(summary.normalCount)}</span>
+      </div>
+      <div class="lr-box judge-card judge-card-slow">
+        <span class="title"><span class="judge-pill judge-slow">LATE</span>（${normalThresh}%超〜）</span>
+        <span class="big fb-slow">${summary.slowCount} 回</span>
+        <span class="detail">正答中の割合 ${pctOfHits(summary.slowCount)}</span>
+      </div>
+    `;
+
+    const lrGrid = document.getElementById('result-lr-grid');
+    let diffText = '-';
+    let diffDetail = '同時押し（左＋右ペア）なし';
+    if (summary.lrDiffMetrics.count > 0) {
+      const m = summary.lrDiffMetrics.mean;
+      const faster = m > 0.5 ? '左が速い' : m < -0.5 ? '右が速い' : 'ほぼ同時';
+      diffText = `${m >= 0 ? '+' : ''}${fmt(m)} ms`;
+      diffDetail = `絶対値平均 ${fmt(summary.lrAbsMetrics.mean)} ms（${faster} / ${summary.lrDiffMetrics.count}組）`;
+    }
+
+    lrGrid.innerHTML = `
+      <div class="lr-box">
+        <span class="title">左（1〜4）</span>
+        <span class="big">${fmt(summary.left.mean)} ms</span>
+        <span class="detail">中央値 ${fmt(summary.left.median)} / SD ${fmt(summary.left.sd)} / ${summary.left.count}回</span>
+      </div>
+      <div class="lr-box">
+        <span class="title">右（5〜8）</span>
+        <span class="big">${fmt(summary.right.mean)} ms</span>
+        <span class="detail">中央値 ${fmt(summary.right.median)} / SD ${fmt(summary.right.sd)} / ${summary.right.count}回</span>
+      </div>
+      <div class="lr-box">
+        <span class="title">同時押し 左右時間差（右RT − 左RT）</span>
+        <span class="big">${diffText}</span>
+        <span class="detail">${diffDetail}</span>
+      </div>
+    `;
+
+    const btnTbody = document.querySelector('#result-button-table tbody');
+    btnTbody.innerHTML = summary.byButton.map((row) => `
+      <tr>
+        <td><span class="color-swatch" style="background:${App8R.state.colors[row.def.id]}"></span>${row.def.name}</td>
+        <td>${row.def.side === 'left' ? '左' : '右'}</td>
+        <td>${row.hitCount}</td>
+        <td>${row.missCount}</td>
+        <td>${row.wrongCount}</td>
+        <td>${fmt(row.metrics.mean)}</td>
+        <td>${fmt(row.metrics.median)}</td>
+        <td>${fmt(row.metrics.sd)}</td>
+        <td>${fmt(row.metrics.min)}</td>
+        <td>${fmt(row.metrics.max)}</td>
+      </tr>
+    `).join('');
+
+    const logTbody = document.querySelector('#result-log-table tbody');
+    const typeLabel = {
+      hit: '正答',
+      miss: '見逃し',
+      wrong_key: 'お手つき',
+      flying: 'フライング'
+    };
+    const judgeBadgeHtml = (ev) => {
+      if (ev.eventType === 'hit') {
+        if (ev.judgment === 'fast') return '<span class="judge-pill judge-fast">GREAT</span>';
+        if (ev.judgment === 'normal') return '<span class="judge-pill judge-normal">GOOD</span>';
+        if (ev.judgment === 'slow') return '<span class="judge-pill judge-slow">LATE</span>';
+      }
+      if (ev.eventType === 'miss') return '<span class="judge-pill judge-miss">MISS</span>';
+      if (ev.eventType === 'wrong_key') return '<span class="judge-pill judge-error">お手つき</span>';
+      if (ev.eventType === 'flying') return '<span class="judge-pill judge-error">フライング</span>';
+      return '-';
+    };
+    logTbody.innerHTML = events.slice(0, 100).map((ev, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${typeLabel[ev.eventType] || ev.eventType}</td>
+        <td>${ev.buttonId || '-'}</td>
+        <td>${ev.side === 'left' ? '左' : ev.side === 'right' ? '右' : '-'}</td>
+        <td>${ev.isSimultaneous ? '●' : ''}</td>
+        <td>${ev.onsetMs !== null ? Math.round(ev.onsetMs) : '-'}</td>
+        <td>${ev.inputMs !== null ? Math.round(ev.inputMs) : '-'}</td>
+        <td>${ev.rtMs !== null ? fmt(ev.rtMs) : '-'}</td>
+        <td>${typeof ev.rtRatioPct === 'number' ? `${ev.rtRatioPct.toFixed(0)}%` : '-'}</td>
+        <td>${judgeBadgeHtml(ev)}</td>
+        <td>${ev.lrDiffMs !== null ? `${ev.lrDiffMs >= 0 ? '+' : ''}${fmt(ev.lrDiffMs)}` : '-'}</td>
+      </tr>
+    `).join('');
+  }
+
+  function exportDetailCsv(summary) {
+    const { session, events } = summary;
+    const header = [
+      'subject_id', 'session_id', 'datetime', 'mode', 'error_mode',
+      'trial_no', 'group_id', 'event_type', 'button_id', 'button_label',
+      'side', 'input_source', 'onset_ms', 'input_ms', 'rt_ms',
+      'duration_ms', 'rt_ratio_pct', 'judgment', 'judgment_label',
+      'is_simultaneous', 'lr_diff_ms'
+    ];
+    const rows = [header.join(',')];
+    events.forEach((ev) => {
+      rows.push([
+        session.subjectId || '',
+        session.sessionId,
+        session.datetime,
+        session.mode,
+        session.errorMode,
+        ev.trialNo,
+        ev.groupId,
+        ev.eventType,
+        ev.buttonId || '',
+        ev.buttonLabel || '',
+        ev.side || '',
+        ev.inputSource || '',
+        ev.onsetMs !== null ? Math.round(ev.onsetMs) : '',
+        ev.inputMs !== null ? Math.round(ev.inputMs) : '',
+        ev.rtMs !== null ? ev.rtMs.toFixed(1) : '',
+        ev.durationMs !== null ? Math.round(ev.durationMs) : '',
+        typeof ev.rtRatioPct === 'number' ? ev.rtRatioPct.toFixed(1) : '',
+        ev.judgment || '',
+        ev.judgmentLabel || '',
+        ev.isSimultaneous ? 1 : 0,
+        ev.lrDiffMs !== null ? ev.lrDiffMs.toFixed(1) : ''
+      ].map(csvEscape).join(','));
+    });
+
+    const fname = `reaction_detail_${session.subjectId || 'anon'}_${session.sessionId}.csv`.replace(/[\\/:*?"<>|]/g, '_');
+    App8R.chartEditor.downloadBlob('\uFEFF' + rows.join('\r\n'), fname, 'text/csv;charset=utf-8');
+  }
+
+  function exportSummaryCsv(summary) {
+    const { session } = summary;
+    const header = [
+      'subject_id', 'session_id', 'datetime', 'mode', 'error_mode', 'stop_reason', 'elapsed_sec',
+      'hit_count', 'miss_count', 'wrong_key_count', 'flying_count',
+      'judge_fast_pct_thresh', 'judge_normal_pct_thresh',
+      'fast_count', 'normal_count', 'slow_count',
+      'all_mean_ms', 'all_median_ms', 'all_sd_ms', 'all_min_ms', 'all_max_ms',
+      'left_mean_ms', 'left_median_ms', 'left_sd_ms',
+      'right_mean_ms', 'right_median_ms', 'right_sd_ms',
+      'simul_pair_count', 'simul_lr_diff_mean_ms', 'simul_lr_abs_diff_mean_ms'
+    ];
+    summary.byButton.forEach((b) => {
+      header.push(`btn${b.def.id}_hit`, `btn${b.def.id}_miss`, `btn${b.def.id}_mean_ms`);
+    });
+
+    const vals = [
+      session.subjectId || '',
+      session.sessionId,
+      session.datetime,
+      session.mode,
+      session.errorMode,
+      session.stopReason || '',
+      (session.elapsedMs / 1000).toFixed(2),
+      summary.hitCount,
+      summary.missCount,
+      summary.wrongCount,
+      summary.flyingCount,
+      Number(session.judgeFastPct || App8R.state.settings.judgeFastPct || 33),
+      Number(session.judgeNormalPct || App8R.state.settings.judgeNormalPct || 66),
+      summary.fastCount,
+      summary.normalCount,
+      summary.slowCount,
+      fmt(summary.overall.mean),
+      fmt(summary.overall.median),
+      fmt(summary.overall.sd),
+      fmt(summary.overall.min),
+      fmt(summary.overall.max),
+      fmt(summary.left.mean),
+      fmt(summary.left.median),
+      fmt(summary.left.sd),
+      fmt(summary.right.mean),
+      fmt(summary.right.median),
+      fmt(summary.right.sd),
+      summary.lrDiffMetrics.count,
+      fmt(summary.lrDiffMetrics.mean),
+      fmt(summary.lrAbsMetrics.mean)
+    ];
+
+    summary.byButton.forEach((b) => {
+      vals.push(b.hitCount, b.missCount, fmt(b.metrics.mean));
+    });
+
+    const fname = `reaction_summary_${session.subjectId || 'anon'}_${session.sessionId}.csv`.replace(/[\\/:*?"<>|]/g, '_');
+    App8R.chartEditor.downloadBlob('\uFEFF' + [header.map(csvEscape).join(','), vals.map(csvEscape).join(',')].join('\r\n'), fname, 'text/csv;charset=utf-8');
+  }
+
+  function escHtml(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getReadableTextColor(hex) {
+    const clean = String(hex || '#ffffff').replace('#', '');
+    if (clean.length !== 6) return '#111827';
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.62 ? '#111827' : '#ffffff';
+  }
+
+  function buildLayoutSvg(summary) {
+    const W = 800;
+    const H = 350;
+    const base = Math.min(W, H);
+    const layout = App8R.state.layout;
+    const colors = App8R.state.colors;
+
+    const circlesSvg = summary.byButton.map((row) => {
+      const id = row.def.id;
+      const item = layout[id] || { x: 50, y: 50, size: 25 };
+      const cx = (item.x / 100) * W;
+      const cy = (item.y / 100) * H;
+      const r = Math.max(22, (base * (item.size / 100)) / 2);
+      const fill = colors[id] || '#e5e7eb';
+      const txt = getReadableTextColor(fill);
+      const subTxt = txt === '#111827' ? '#334155' : '#e2e8f0';
+      const meanText = row.metrics.mean !== null ? `${Math.round(row.metrics.mean)}ms` : '-';
+      const cntText = `${row.hitCount}/${row.hitCount + row.missCount}`;
+      const fMain = Math.max(11, Math.min(17, r * 0.34));
+      const fSub = Math.max(9.5, Math.min(13, r * 0.24));
+
+      return `
+        <g>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${escHtml(fill)}" stroke="#1e293b" stroke-width="2.5" />
+          <text x="${cx.toFixed(1)}" y="${(cy - r * 0.30).toFixed(1)}" text-anchor="middle" font-size="${fSub.toFixed(1)}" font-weight="700" fill="${subTxt}">${id} (${row.def.side === 'left' ? '左' : '右'})</text>
+          <text x="${cx.toFixed(1)}" y="${(cy + r * 0.12).toFixed(1)}" text-anchor="middle" font-size="${fMain.toFixed(1)}" font-weight="800" fill="${txt}">${meanText}</text>
+          <text x="${cx.toFixed(1)}" y="${(cy + r * 0.45).toFixed(1)}" text-anchor="middle" font-size="${fSub.toFixed(1)}" font-weight="600" fill="${subTxt}">正答 ${cntText}</text>
+        </g>
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8ボタン画面配置図">
+        <rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+        <line x1="${W / 2}" y1="16" x2="${W / 2}" y2="${H - 16}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6,6" />
+        <text x="${W / 4}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">LEFT（左: 1〜4）</text>
+        <text x="${(W * 3) / 4}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">RIGHT（右: 5〜8）</text>
+        ${circlesSvg}
+      </svg>
+    `;
+  }
+
+  function renderPrintReport(summary) {
+    const container = document.getElementById('print-report');
+    if (!container || !summary) return;
+    const { session } = summary;
+    const modeLabel = session.mode === 'chart' ? `固定譜面（${session.chartName}）` : 'ランダム（左右同率）';
+    const errLabel = session.errorMode === 'stop' ? '即終了モード' : '継続モード';
+    const durMs = Number(App8R.state.settings.durationMs) || 2500;
+    const fastThresh = Number(session.judgeFastPct || App8R.state.settings.judgeFastPct || 33);
+    const normalThresh = Number(session.judgeNormalPct || App8R.state.settings.judgeNormalPct || 66);
+    const totalTargets = summary.hitCount + summary.missCount;
+    const acc = totalTargets > 0 ? ((summary.hitCount / totalTargets) * 100).toFixed(1) : '-';
+    const pctOfHits = (c) => (summary.hitCount > 0 ? `${((c / summary.hitCount) * 100).toFixed(1)}%` : '-');
+
+    let diffText = '-';
+    let diffDetail = '同時押し（左＋右ペア）なし';
+    if (summary.lrDiffMetrics.count > 0) {
+      const m = summary.lrDiffMetrics.mean;
+      const faster = m > 0.5 ? '左が速い' : m < -0.5 ? '右が速い' : 'ほぼ同時';
+      diffText = `${m >= 0 ? '+' : ''}${fmt(m)} ms`;
+      diffDetail = `絶対値平均 ${fmt(summary.lrAbsMetrics.mean)}ms（${faster} / ${summary.lrDiffMetrics.count}組）`;
+    }
+
+    const btnRows = summary.byButton.map((row) => `
+      <tr>
+        <td><span class="pr-swatch" style="background:${escHtml(App8R.state.colors[row.def.id])}"></span>${escHtml(row.def.name)}</td>
+        <td>${row.def.side === 'left' ? '左' : '右'}</td>
+        <td>${row.hitCount}</td>
+        <td>${row.missCount}</td>
+        <td>${row.wrongCount}</td>
+        <td>${fmt(row.metrics.mean)}</td>
+        <td>${fmt(row.metrics.median)}</td>
+        <td>${fmt(row.metrics.sd)}</td>
+        <td>${fmt(row.metrics.min)}</td>
+        <td>${fmt(row.metrics.max)}</td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <div class="pr-header">
+        <div>
+          <h1 class="pr-title">8ボタン反応速度計測 レポート</h1>
+          <p class="pr-sub">モード: ${escHtml(modeLabel)} ／ ${escHtml(errLabel)} ／ 拡大時間: ${durMs}ms ／ 計測時間: ${(session.elapsedMs / 1000).toFixed(1)}秒</p>
+        </div>
+        <div class="pr-id-box">
+          <div>ID: <strong>${escHtml(session.subjectId || '＿＿＿＿＿＿＿＿')}</strong></div>
+          <div>日時: ${escHtml(session.datetime)}</div>
+        </div>
+      </div>
+
+      ${session.stopReason ? `<div class="pr-stop-banner">終了理由: ${escHtml(session.stopReason)}</div>` : ''}
+
+      <div class="pr-section">
+        <h2 class="pr-section-title">全体サマリー</h2>
+        <div class="pr-kpi-grid">
+          <div class="pr-box">
+            <span class="pr-box-label">平均反応時間</span>
+            <span class="pr-box-value">${fmt(summary.overall.mean)} ms</span>
+            <span class="pr-box-sub">中央値 ${fmt(summary.overall.median)} ms</span>
+          </div>
+          <div class="pr-box">
+            <span class="pr-box-label">ばらつき（SD / 範囲）</span>
+            <span class="pr-box-value">${fmt(summary.overall.sd)} ms</span>
+            <span class="pr-box-sub">${fmt(summary.overall.min)}〜${fmt(summary.overall.max)} ms</span>
+          </div>
+          <div class="pr-box">
+            <span class="pr-box-label">正答 / 見逃し</span>
+            <span class="pr-box-value">${summary.hitCount} / ${summary.missCount}</span>
+            <span class="pr-box-sub">正答率 ${acc}%</span>
+          </div>
+          <div class="pr-box">
+            <span class="pr-box-label">お手つき / フライング</span>
+            <span class="pr-box-value">${summary.wrongCount} / ${summary.flyingCount}</span>
+            <span class="pr-box-sub">エラー合計 ${summary.wrongCount + summary.flyingCount + summary.missCount}回</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-section">
+        <h2 class="pr-section-title">反応判定の内訳（拡大時間に対する反応割合）</h2>
+        <div class="pr-judge-grid">
+          <div class="pr-judge-box pr-judge-fast">
+            <div><span class="pr-judge-name">GREAT</span><span class="pr-judge-pct">（〜${fastThresh}%）</span></div>
+            <div><span class="pr-judge-count">${summary.fastCount}回</span><span class="pr-judge-pct">${pctOfHits(summary.fastCount)}</span></div>
+          </div>
+          <div class="pr-judge-box pr-judge-normal">
+            <div><span class="pr-judge-name">GOOD</span><span class="pr-judge-pct">（〜${normalThresh}%）</span></div>
+            <div><span class="pr-judge-count">${summary.normalCount}回</span><span class="pr-judge-pct">${pctOfHits(summary.normalCount)}</span></div>
+          </div>
+          <div class="pr-judge-box pr-judge-slow">
+            <div><span class="pr-judge-name">LATE</span><span class="pr-judge-pct">（${normalThresh}%超）</span></div>
+            <div><span class="pr-judge-count">${summary.slowCount}回</span><span class="pr-judge-pct">${pctOfHits(summary.slowCount)}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-section">
+        <h2 class="pr-section-title">画面の配置図（ボタン別 平均反応時間・正答数）</h2>
+        <div class="pr-map-wrap">
+          ${buildLayoutSvg(summary)}
+          <div class="pr-map-caption">※ 各円は実際に計測へ使用した画面配置・色と対応しています（円内：ボタン番号／平均反応時間／正答数）。</div>
+        </div>
+      </div>
+
+      <div class="pr-section">
+        <h2 class="pr-section-title">左右比較・同時押し時間差</h2>
+        <div class="pr-lr-grid">
+          <div class="pr-box">
+            <span class="pr-box-label">左（1〜4）</span>
+            <span class="pr-box-value">${fmt(summary.left.mean)} ms</span>
+            <span class="pr-box-sub">中央値 ${fmt(summary.left.median)} / SD ${fmt(summary.left.sd)} / ${summary.left.count}回</span>
+          </div>
+          <div class="pr-box">
+            <span class="pr-box-label">右（5〜8）</span>
+            <span class="pr-box-value">${fmt(summary.right.mean)} ms</span>
+            <span class="pr-box-sub">中央値 ${fmt(summary.right.median)} / SD ${fmt(summary.right.sd)} / ${summary.right.count}回</span>
+          </div>
+          <div class="pr-box">
+            <span class="pr-box-label">同時押し 左右差（右RT − 左RT）</span>
+            <span class="pr-box-value">${diffText}</span>
+            <span class="pr-box-sub">${diffDetail}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-section">
+        <h2 class="pr-section-title">ボタン別詳細（1〜8）</h2>
+        <table class="pr-table">
+          <thead>
+            <tr>
+              <th>ボタン</th>
+              <th>側</th>
+              <th>正答</th>
+              <th>見逃し</th>
+              <th>お手つき</th>
+              <th>平均(ms)</th>
+              <th>中央値(ms)</th>
+              <th>SD(ms)</th>
+              <th>最小(ms)</th>
+              <th>最大(ms)</th>
+            </tr>
+          </thead>
+          <tbody>${btnRows}</tbody>
+        </table>
+      </div>
+
+      <div class="pr-section">
+        <h2 class="pr-section-title">メモ・コメント</h2>
+        <div class="pr-memo-box">
+          <div class="pr-memo-line"></div>
+          <div class="pr-memo-line"></div>
+        </div>
+      </div>
+
+      <div class="pr-footer">
+        <span>判定基準: GREAT 〜${fastThresh}%（黄） / GOOD 〜${normalThresh}%（赤） / LATE ${normalThresh}%超（青）</span>
+        <span>担当者: ＿＿＿＿＿＿＿＿＿＿</span>
+      </div>
+    `;
+  }
+
+  App8R.stats = {
+    computeSessionSummary,
+    renderResults,
+    renderPrintReport,
+    exportDetailCsv,
+    exportSummaryCsv
+  };
+})();
+
+
+/* ===== js/engine.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  let running = false;
+  let inCountdown = false;
+  let finishing = false;
+  let rafId = null;
+  let countdownTimerId = null;
+  let finishTimerId = null;
+  let finishOverlayTimerId = null;
+  let stageEl = null;
+  let nodes = null;
+  let detachPointer = null;
+  let unsubscribeInput = null;
+  let onFinishCallback = null;
+
+  let session = null;
+  let activeTargets = []; // { buttonId, onsetMs, durationMs, color, groupId, isSimultaneous, trialNo }
+  let chartQueue = [];
+  let nextSpawnAtMs = 0;
+  let spawnedCount = 0;
+  let groupSeq = 0;
+  let trialSeq = 0;
+  let rng = Math.random;
+
+  let leftBag = [];
+  let rightBag = [];
+  let sideBag = [];
+
+  function hashSeed(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return () => {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+
+  function mulberry32(a) {
+    return () => {
+      let t = (a += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function drawFromBag(bag, source) {
+    if (!bag.length) {
+      bag.push(...shuffle(source.slice()));
+    }
+    return bag.pop();
+  }
+
+  function drawBalancedButton(side, avoidSet) {
+    const src = side === 'left' ? [1, 2, 3, 4] : [5, 6, 7, 8];
+    const bag = side === 'left' ? leftBag : rightBag;
+    if (!bag.length) bag.push(...shuffle(src.slice()));
+
+    if (avoidSet && avoidSet.size > 0) {
+      const idx = bag.findIndex((id) => !avoidSet.has(id));
+      if (idx !== -1) return bag.splice(idx, 1)[0];
+      const freeInSrc = src.filter((id) => !avoidSet.has(id));
+      if (freeInSrc.length > 0) return freeInSrc[Math.floor(rng() * freeInSrc.length)];
+    }
+    return bag.pop();
+  }
+
+  function randomBetween(min, max) {
+    const lo = Math.max(0, Number(min) || 0);
+    const hi = Math.max(lo, Number(max) || 0);
+    return lo + rng() * (hi - lo);
+  }
+
+  function nowStamp() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return {
+      id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
+      text: `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    };
+  }
+
+  function showFeedback(text, cls) {
+    const el = document.getElementById('hud-feedback');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `hud-center ${cls || ''}`;
+  }
+
+  function flashNode(buttonId, cls) {
+    if (!nodes || !nodes[buttonId]) return;
+    const node = nodes[buttonId].node;
+    node.classList.add(cls);
+    window.setTimeout(() => node.classList.remove(cls), 180);
+  }
+
+  function showJudgePopup(buttonId, judge, rtMs) {
+    if (!App8R.state.settings.showLiveJudge) return;
+    if (!nodes || !nodes[buttonId]) return;
+    const node = nodes[buttonId].node;
+
+    const ring = document.createElement('div');
+    ring.className = `circle-hit-ring ring-${judge.code}`;
+    node.appendChild(ring);
+    window.setTimeout(() => {
+      if (ring.parentNode) ring.remove();
+    }, 460);
+
+    const pop = document.createElement('div');
+    pop.className = `circle-judge-pop pop-${judge.code}`;
+    pop.innerHTML = `<span class="pop-word">${judge.shortLabel}</span><small>${Math.round(rtMs)} ms</small>`;
+    node.appendChild(pop);
+    window.setTimeout(() => {
+      if (pop.parentNode) pop.remove();
+    }, 760);
+  }
+
+  function updateHud(elapsedMs) {
+    const s = App8R.state.settings;
+    const errCount = session.events.filter((e) => e.eventType !== 'hit').length;
+    document.getElementById('hud-errors').textContent = `ミス: ${errCount}`;
+
+    if (session.mode === 'chart') {
+      const done = session.totalPlanned - chartQueue.length - activeTargets.length;
+      document.getElementById('hud-progress').textContent = `${Math.max(0, done)} / ${session.totalPlanned}`;
+    } else if (s.endType === 'trials') {
+      document.getElementById('hud-progress').textContent = `${spawnedCount} / ${s.targetTrials}`;
+    } else {
+      const remain = Math.max(0, s.targetSeconds - elapsedMs / 1000);
+      document.getElementById('hud-progress').textContent = `残り ${remain.toFixed(1)}秒`;
+    }
+
+    const totalSec = Math.floor(elapsedMs / 1000);
+    const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    const ss = String(totalSec % 60).padStart(2, '0');
+    document.getElementById('hud-timer').textContent = `${mm}:${ss}`;
+  }
+
+  function spawnRandomGroup(onsetMs) {
+    const s = App8R.state.settings;
+    const busySet = new Set(activeTargets.map((t) => t.buttonId));
+    const remainingTrials = s.endType === 'trials' ? Math.max(0, s.targetTrials - spawnedCount) : 2;
+    const wantSimul = remainingTrials >= 2 && (rng() * 100) < Number(s.simulRate || 0);
+
+    const groupId = ++groupSeq;
+    const chosen = [];
+
+    if (wantSimul) {
+      if (s.simulLrPair) {
+        const lBtn = drawBalancedButton('left', busySet);
+        busySet.add(lBtn);
+        const rBtn = drawBalancedButton('right', busySet);
+        chosen.push(lBtn, rBtn);
+      } else {
+        const s1 = drawFromBag(sideBag, ['left', 'left', 'left', 'left', 'right', 'right', 'right', 'right']);
+        const b1 = drawBalancedButton(s1, busySet);
+        busySet.add(b1);
+        const s2 = drawFromBag(sideBag, ['left', 'left', 'left', 'left', 'right', 'right', 'right', 'right']);
+        const b2 = drawBalancedButton(s2, busySet);
+        chosen.push(b1, b2);
+      }
+    } else {
+      const side = drawFromBag(sideBag, ['left', 'left', 'left', 'left', 'right', 'right', 'right', 'right']);
+      chosen.push(drawBalancedButton(side, busySet));
+    }
+
+    chosen.forEach((buttonId) => {
+      spawnedCount++;
+      activeTargets.push({
+        buttonId,
+        onsetMs,
+        durationMs: Number(s.durationMs) || 1200,
+        color: App8R.state.colors[buttonId],
+        groupId,
+        isSimultaneous: chosen.length >= 2,
+        trialNo: ++trialSeq
+      });
+    });
+
+    if (s.overlapEnabled) {
+      const wait = Math.max(Number(s.overlapMinMs) || 200, randomBetween(s.isiMinMs, s.isiMaxMs));
+      nextSpawnAtMs = onsetMs + wait;
+    } else {
+      nextSpawnAtMs = null; // 全アクティブ円が解消されてから次を予約
+    }
+  }
+
+  function pushEvent(ev) {
+    session.events.push(ev);
+  }
+
+  function handleButtonInput(actionId, source, absTimeMs) {
+    if (!running || inCountdown) return;
+    if (actionId === 'start') return; // 計測中の赤ボタン誤操作防止
+    const buttonId = Number(actionId);
+    if (!buttonId || buttonId < 1 || buttonId > 8) return;
+
+    const elapsedMs = absTimeMs - session.startPerfMs;
+    const def = App8R.getButtonDef(buttonId);
+
+    // 1. フライング（アクティブな円が1つもない）
+    if (activeTargets.length === 0) {
+      pushEvent({
+        trialNo: 0,
+        groupId: 0,
+        eventType: 'flying',
+        buttonId,
+        buttonLabel: def ? def.name : String(buttonId),
+        side: def ? def.side : '',
+        inputSource: source,
+        onsetMs: null,
+        inputMs: elapsedMs,
+        rtMs: null,
+        durationMs: null,
+        isSimultaneous: false
+      });
+      App8R.input.playTone('error');
+      flashNode(buttonId, 'flash-miss');
+      showFeedback('フライング！', 'fb-bad');
+
+      if (session.errorMode === 'stop') {
+        finishSession('フライング（待ち時間中の入力）');
+      }
+      return;
+    }
+
+    // 2. 正解（アクティブ円の中に一致するものがある、順不同・同時押しOK）
+    let matchIdx = -1;
+    let earliestOnset = Infinity;
+    for (let i = 0; i < activeTargets.length; i++) {
+      const t = activeTargets[i];
+      if (t.buttonId === buttonId && t.onsetMs < earliestOnset) {
+        earliestOnset = t.onsetMs;
+        matchIdx = i;
+      }
+    }
+
+    if (matchIdx !== -1) {
+      const target = activeTargets.splice(matchIdx, 1)[0];
+      const rtMs = Math.max(0, elapsedMs - target.onsetMs);
+      const judge = App8R.getJudgment(rtMs, target.durationMs);
+      pushEvent({
+        trialNo: target.trialNo,
+        groupId: target.groupId,
+        eventType: 'hit',
+        buttonId,
+        buttonLabel: def ? def.name : String(buttonId),
+        side: def ? def.side : '',
+        inputSource: source,
+        onsetMs: target.onsetMs,
+        inputMs: elapsedMs,
+        rtMs,
+        durationMs: target.durationMs,
+        isSimultaneous: target.isSimultaneous,
+        judgment: judge.code,
+        judgmentLabel: judge.label,
+        rtRatioPct: judge.ratioPct
+      });
+
+      if (nodes && nodes[buttonId]) {
+        nodes[buttonId].fill.style.transform = 'translate(-50%, -50%) scale(0)';
+      }
+      App8R.input.playTone('hit');
+      flashNode(buttonId, 'flash-hit');
+      showJudgePopup(buttonId, judge, rtMs);
+      showFeedback(`${judge.label}  ${Math.round(rtMs)} ms (${judge.ratioPct.toFixed(0)}%)`, judge.fbClass);
+
+      if (session.mode === 'random' && !App8R.state.settings.overlapEnabled && activeTargets.length === 0) {
+        nextSpawnAtMs = elapsedMs + randomBetween(App8R.state.settings.isiMinMs, App8R.state.settings.isiMaxMs);
+      }
+      return;
+    }
+
+    // 3. お手つき（光っていないボタンを押した）
+    pushEvent({
+      trialNo: activeTargets[0].trialNo,
+      groupId: activeTargets[0].groupId,
+      eventType: 'wrong_key',
+      buttonId,
+      buttonLabel: def ? def.name : String(buttonId),
+      side: def ? def.side : '',
+      inputSource: source,
+      onsetMs: activeTargets[0].onsetMs,
+      inputMs: elapsedMs,
+      rtMs: null,
+      durationMs: null,
+      isSimultaneous: false
+    });
+    App8R.input.playTone('error');
+    flashNode(buttonId, 'flash-miss');
+    showFeedback('お手つき！', 'fb-bad');
+
+    if (session.errorMode === 'stop') {
+      finishSession('お手つき（誤ったボタンの入力）');
+    }
+    // 継続モード時は光っている円を消さず正しい入力を待つ
+  }
+
+  function handleTouchBackground(source, absTimeMs) {
+    if (!running || inCountdown) return;
+    if (!App8R.state.settings.touchBgError) return;
+    const elapsedMs = absTimeMs - session.startPerfMs;
+    const isFlying = activeTargets.length === 0;
+    pushEvent({
+      trialNo: isFlying ? 0 : activeTargets[0].trialNo,
+      groupId: isFlying ? 0 : activeTargets[0].groupId,
+      eventType: isFlying ? 'flying' : 'wrong_key',
+      buttonId: null,
+      buttonLabel: '余白タップ',
+      side: '',
+      inputSource: source,
+      onsetMs: isFlying ? null : activeTargets[0].onsetMs,
+      inputMs: elapsedMs,
+      rtMs: null,
+      durationMs: null,
+      isSimultaneous: false
+    });
+    App8R.input.playTone('error');
+    showFeedback(isFlying ? 'フライング（余白）' : 'お手つき（余白）', 'fb-bad');
+    if (session.errorMode === 'stop') {
+      finishSession(isFlying ? 'フライング（余白タップ）' : 'お手つき（余白タップ）');
+    }
+  }
+
+  function cleanupListeners() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (countdownTimerId !== null) {
+      clearInterval(countdownTimerId);
+      countdownTimerId = null;
+    }
+    if (finishTimerId !== null) {
+      clearTimeout(finishTimerId);
+      finishTimerId = null;
+    }
+    if (finishOverlayTimerId !== null) {
+      clearTimeout(finishOverlayTimerId);
+      finishOverlayTimerId = null;
+    }
+    if (unsubscribeInput) {
+      unsubscribeInput();
+      unsubscribeInput = null;
+    }
+    if (detachPointer) {
+      detachPointer();
+      detachPointer = null;
+    }
+  }
+
+  function clearOverlayClasses() {
+    const overlayEl = document.getElementById('play-overlay');
+    if (overlayEl) {
+      overlayEl.classList.remove('finish-overlay', 'finish-stop');
+    }
+  }
+
+  function finishSession(stopReason) {
+    if ((!running && !inCountdown) || finishing) return;
+    const endNow = performance.now();
+    running = false;
+    inCountdown = false;
+    finishing = true;
+    cleanupListeners();
+
+    session.elapsedMs = session.startPerfMs ? Math.max(0, endNow - session.startPerfMs) : 0;
+    session.stopReason = stopReason || '';
+
+    const summary = App8R.stats.computeSessionSummary(session);
+    const overlayEl = document.getElementById('play-overlay');
+    const countdownEl = document.getElementById('play-countdown');
+    const subEl = document.getElementById('play-overlay-sub');
+
+    // 最後の判定ポップアップがしっかり見えるよう、少し間を置いて FINISH 表示
+    finishOverlayTimerId = window.setTimeout(() => {
+      finishOverlayTimerId = null;
+      if (!finishing || !overlayEl) return;
+      overlayEl.classList.remove('hidden');
+      overlayEl.classList.add('finish-overlay');
+      overlayEl.classList.toggle('finish-stop', Boolean(stopReason));
+      countdownEl.textContent = stopReason ? 'STOP' : 'FINISH!';
+      subEl.textContent = stopReason ? `${stopReason}（結果画面へ移動します）` : 'お疲れさまでした！結果画面へ移動します';
+    }, 450);
+
+    // 約3.25秒の余韻のあとに全画面解除＆結果画面へ遷移
+    finishTimerId = window.setTimeout(() => {
+      finishTimerId = null;
+      finishing = false;
+      clearOverlayClasses();
+      if (overlayEl) overlayEl.classList.add('hidden');
+      if (onFinishCallback) onFinishCallback(summary);
+    }, 3250);
+  }
+
+  function abortSession() {
+    running = false;
+    inCountdown = false;
+    finishing = false;
+    cleanupListeners();
+    clearOverlayClasses();
+    const overlayEl = document.getElementById('play-overlay');
+    if (overlayEl) overlayEl.classList.add('hidden');
+    session = null;
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const elapsedMs = now - session.startPerfMs;
+    const s = App8R.state.settings;
+
+    // 1. 新規出現
+    if (session.mode === 'chart') {
+      while (chartQueue.length > 0 && elapsedMs >= chartQueue[0].timeMs) {
+        const n = chartQueue.shift();
+        activeTargets.push({
+          buttonId: n.buttonId,
+          onsetMs: n.timeMs,
+          durationMs: n.durationMs,
+          color: n.color,
+          groupId: n.groupId,
+          isSimultaneous: n.isSimultaneous,
+          trialNo: ++trialSeq
+        });
+      }
+    } else {
+      const canSpawnMore = s.endType === 'trials'
+        ? spawnedCount < s.targetTrials
+        : (elapsedMs < s.targetSeconds * 1000);
+      if (canSpawnMore && nextSpawnAtMs !== null && elapsedMs >= nextSpawnAtMs) {
+        spawnRandomGroup(elapsedMs);
+      }
+    }
+
+    // 2. 見逃し（Miss）チェック
+    for (let i = activeTargets.length - 1; i >= 0; i--) {
+      const t = activeTargets[i];
+      if (elapsedMs >= t.onsetMs + t.durationMs) {
+        activeTargets.splice(i, 1);
+        const def = App8R.getButtonDef(t.buttonId);
+        pushEvent({
+          trialNo: t.trialNo,
+          groupId: t.groupId,
+          eventType: 'miss',
+          buttonId: t.buttonId,
+          buttonLabel: def ? def.name : String(t.buttonId),
+          side: def ? def.side : '',
+          inputSource: '',
+          onsetMs: t.onsetMs,
+          inputMs: null,
+          rtMs: null,
+          durationMs: t.durationMs,
+          isSimultaneous: t.isSimultaneous
+        });
+        App8R.input.playTone('miss');
+        flashNode(t.buttonId, 'flash-miss');
+        showFeedback('MISS', 'fb-miss');
+
+        if (session.errorMode === 'stop') {
+          finishSession('見逃し（時間切れ）');
+          return;
+        }
+      }
+    }
+
+    if (session.mode === 'random' && !s.overlapEnabled && activeTargets.length === 0 && nextSpawnAtMs === null) {
+      const canSpawnMore = s.endType === 'trials'
+        ? spawnedCount < s.targetTrials
+        : (elapsedMs < s.targetSeconds * 1000);
+      if (canSpawnMore) {
+        nextSpawnAtMs = elapsedMs + randomBetween(s.isiMinMs, s.isiMaxMs);
+      }
+    }
+
+    // 3. 描画更新（各ボタンごとに一番進行しているアクティブ円を表示）
+    const drawMap = {};
+    for (const t of activeTargets) {
+      const p = Math.min(1, Math.max(0, (elapsedMs - t.onsetMs) / t.durationMs));
+      if (!drawMap[t.buttonId] || p > drawMap[t.buttonId].p) {
+        drawMap[t.buttonId] = { p, color: t.color };
+      }
+    }
+
+    App8R.BUTTON_DEFS.forEach((b) => {
+      if (!nodes || !nodes[b.id]) return;
+      const info = drawMap[b.id];
+      if (info) {
+        nodes[b.id].fill.style.background = info.color;
+        nodes[b.id].fill.style.transform = `translate(-50%, -50%) scale(${info.p})`;
+      } else {
+        nodes[b.id].fill.style.transform = 'translate(-50%, -50%) scale(0)';
+      }
+    });
+
+    updateHud(elapsedMs);
+
+    // 4. 終了判定
+    if (session.mode === 'chart') {
+      if (chartQueue.length === 0 && activeTargets.length === 0) {
+        finishSession('');
+        return;
+      }
+    } else if (s.endType === 'trials') {
+      if (spawnedCount >= s.targetTrials && activeTargets.length === 0) {
+        finishSession('');
+        return;
+      }
+    } else {
+      if (elapsedMs >= s.targetSeconds * 1000 && activeTargets.length === 0) {
+        finishSession('');
+        return;
+      }
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function prepareChartQueue(chart) {
+    const sorted = chart.notes
+      .map((n) => ({
+        timeMs: Math.max(0, Number(n.timeMs) || 0),
+        buttonId: Math.min(8, Math.max(1, Number(n.buttonId) || 1)),
+        durationMs: Math.max(200, Number(n.durationMs) || App8R.state.settings.durationMs),
+        color: n.color || App8R.state.colors[n.buttonId]
+      }))
+      .sort((a, b) => a.timeMs - b.timeMs || a.buttonId - b.buttonId);
+
+    // 同じ timeMs のノートを同じ groupId として同時押し扱い
+    let lastTime = -1;
+    let curGroup = 0;
+    const countByGroup = {};
+    sorted.forEach((n) => {
+      if (n.timeMs !== lastTime) {
+        curGroup++;
+        lastTime = n.timeMs;
+      }
+      n.groupId = curGroup;
+      countByGroup[curGroup] = (countByGroup[curGroup] || 0) + 1;
+    });
+    sorted.forEach((n) => {
+      n.isSimultaneous = countByGroup[n.groupId] >= 2;
+    });
+    return sorted;
+  }
+
+  function start(onFinish) {
+    abortSession();
+    onFinishCallback = onFinish;
+    App8R.input.ensureAudio();
+
+    const st = App8R.state;
+    const s = st.settings;
+    const stamp = nowStamp();
+
+    let activeChart = null;
+    if (st.playMode === 'chart') {
+      activeChart = App8R.chartEditor.getActiveChart();
+      if (!activeChart || !activeChart.notes.length) {
+        alert('固定譜面にノートがありません。譜面エディタでノートを追加するか、ランダムモードを選んでください。');
+        return false;
+      }
+    }
+
+    rng = s.randomSeed ? mulberry32(hashSeed(String(s.randomSeed))()) : Math.random;
+    leftBag = [];
+    rightBag = [];
+    sideBag = [];
+    activeTargets = [];
+    spawnedCount = 0;
+    groupSeq = 0;
+    trialSeq = 0;
+
+    chartQueue = activeChart ? prepareChartQueue(activeChart) : [];
+
+    session = {
+      sessionId: stamp.id,
+      datetime: stamp.text,
+      subjectId: st.subjectId || '',
+      mode: st.playMode,
+      chartName: activeChart ? activeChart.name : '',
+      errorMode: s.errorMode,
+      judgeFastPct: Number(s.judgeFastPct) || 33,
+      judgeNormalPct: Number(s.judgeNormalPct) || 66,
+      totalPlanned: chartQueue.length,
+      startPerfMs: 0,
+      elapsedMs: 0,
+      stopReason: '',
+      events: []
+    };
+
+    stageEl = document.getElementById('play-stage');
+    const overlayEl = document.getElementById('play-overlay');
+    const countdownEl = document.getElementById('play-countdown');
+    const subEl = document.getElementById('play-overlay-sub');
+
+    // overlay だけ退避してからノードを再生成
+    overlayEl.remove();
+    nodes = App8R.createStageNodes(stageEl, {
+      showLabels: s.showKeyInPlay,
+      compactLabel: false
+    });
+    stageEl.appendChild(overlayEl);
+
+    document.getElementById('hud-mode').textContent = st.playMode === 'chart' ? '固定譜面' : 'ランダム';
+    document.getElementById('hud-error-mode').textContent = s.errorMode === 'stop' ? '即終了' : '継続';
+    document.getElementById('hud-errors').textContent = 'ミス: 0';
+    showFeedback('', '');
+
+    unsubscribeInput = App8R.input.subscribe((actionId, source, _raw, t) => {
+      handleButtonInput(actionId, source, t);
+    });
+    detachPointer = App8R.input.attachStagePointerHandler(stageEl, (btnId, source, t) => {
+      handleButtonInput(btnId, source, t);
+    }, handleTouchBackground);
+
+    const beginPlay = () => {
+      inCountdown = false;
+      running = true;
+      overlayEl.classList.add('hidden');
+      App8R.input.playTone('go');
+      session.startPerfMs = performance.now();
+      nextSpawnAtMs = st.playMode === 'chart' ? null : 500;
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const cdSec = Math.max(0, Math.round(Number(s.countdownSec) || 0));
+    if (cdSec <= 0) {
+      beginPlay();
+    } else {
+      inCountdown = true;
+      let left = cdSec;
+      overlayEl.classList.remove('hidden');
+      countdownEl.textContent = String(left);
+      subEl.textContent = '準備してください';
+      App8R.input.playTone('tick');
+
+      countdownTimerId = window.setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearInterval(countdownTimerId);
+          countdownTimerId = null;
+          beginPlay();
+        } else {
+          countdownEl.textContent = String(left);
+          App8R.input.playTone('tick');
+        }
+      }, 1000);
+    }
+
+    return true;
+  }
+
+  App8R.engine = {
+    start,
+    abort: abortSession,
+    isActive: () => running || inCountdown || finishing,
+    refreshPositions: () => {
+      if (stageEl && nodes) App8R.refreshStageNodePositions(stageEl, nodes);
+    }
+  };
+})();
+
+
+/* ===== js/app.js ===== */
+(function () {
+  window.App8R = window.App8R || {};
+
+  let currentView = 'home';
+  let lastSummary = null;
+  let homePreviewNodes = null;
+  let capturingTarget = null;
+  let testDotMap = {};
+
+  function showView(name) {
+    if (currentView === 'chart' && name !== 'chart') {
+      App8R.chartEditor.stopAllLive();
+    }
+    if (currentView === 'settings' && name !== 'settings') {
+      App8R.input.cancelCapture();
+      capturingTarget = null;
+    }
+
+    currentView = name;
+    document.querySelectorAll('.view').forEach((el) => el.classList.remove('view-active'));
+    const target = document.getElementById(`view-${name}`);
+    if (target) target.classList.add('view-active');
+
+    window.requestAnimationFrame(() => {
+      if (name === 'home') {
+        renderHomePreview();
+        updateHomeSummary();
+      } else if (name === 'settings') {
+        App8R.layoutEditor.render();
+      } else if (name === 'chart') {
+        App8R.chartEditor.renderChartSelectors();
+        App8R.chartEditor.renderNotesTable();
+      }
+    });
+  }
+
+  function renderHomePreview() {
+    const stage = document.getElementById('home-preview-stage');
+    if (!stage) return;
+    homePreviewNodes = App8R.createStageNodes(stage, { compactLabel: true });
+  }
+
+  function enterFullscreen() {
+    if (!App8R.state.settings.autoFullscreen) return;
+    try {
+      const el = document.documentElement;
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    } catch (_) {
+      // ゲームパッド経由や非対応ブラウザでは静かにスキップ
+    }
+  }
+
+  function exitFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+  }
+
+  function updateHomeSummary() {
+    const st = App8R.state;
+    const s = st.settings;
+    const strip = document.getElementById('home-summary');
+    const chips = [
+      `拡大: ${s.durationMs}ms`,
+      `判定: 〜${s.judgeFastPct}% GREAT / 〜${s.judgeNormalPct}% GOOD`,
+      `間隔: ${s.isiMinMs}〜${s.isiMaxMs}ms`,
+      st.playMode === 'chart'
+        ? `譜面: ${(App8R.chartEditor.getActiveChart() || {}).name || '-'}`
+        : (s.endType === 'trials' ? `目標: ${s.targetTrials}回` : `制限: ${s.targetSeconds}秒`),
+      `エラー: ${s.errorMode === 'stop' ? '即終了' : '継続'}`,
+      `同時押し: ${s.simulRate}%`,
+      `ずらし: ${s.overlapEnabled ? 'ON' : 'OFF'}`,
+      `全画面: ${s.autoFullscreen ? 'ON' : 'OFF'}`,
+      `タッチ: ${s.touchEnabled ? 'ON' : 'OFF'}`
+    ];
+    strip.innerHTML = chips.map((c) => `<span class="summary-chip">${c}</span>`).join('');
+
+    const startKey = App8R.formatKeyLabel(st.bindings.start.key);
+    document.getElementById('start-key-hint').textContent = `赤: ${startKey}`;
+    document.getElementById('retry-key-hint').textContent = startKey;
+
+    document.getElementById('field-chart-select').classList.toggle('hidden', st.playMode !== 'chart');
+  }
+
+  function syncSettingsUI() {
+    const st = App8R.state;
+    const s = st.settings;
+
+    document.getElementById('input-subject-id').value = st.subjectId || '';
+    document.getElementById('select-play-mode').value = st.playMode;
+    document.getElementById('select-error-mode').value = s.errorMode;
+
+    document.getElementById('set-duration-ms').value = s.durationMs;
+    document.getElementById('set-isi-min-ms').value = s.isiMinMs;
+    document.getElementById('set-isi-max-ms').value = s.isiMaxMs;
+    document.getElementById('set-end-type').value = s.endType;
+    document.getElementById('set-target-trials').value = s.targetTrials;
+    document.getElementById('set-target-seconds').value = s.targetSeconds;
+    document.getElementById('field-target-trials').classList.toggle('hidden', s.endType !== 'trials');
+    document.getElementById('field-target-seconds').classList.toggle('hidden', s.endType !== 'time');
+    document.getElementById('set-countdown-sec').value = s.countdownSec;
+    document.getElementById('set-error-mode').value = s.errorMode;
+
+    document.getElementById('set-simul-rate').value = s.simulRate;
+    document.getElementById('set-simul-rate-val').textContent = `${s.simulRate}%`;
+    document.getElementById('set-simul-lr-pair').checked = Boolean(s.simulLrPair);
+    document.getElementById('set-overlap-enabled').checked = Boolean(s.overlapEnabled);
+    document.getElementById('set-overlap-min-ms').value = s.overlapMinMs;
+    document.getElementById('set-random-seed').value = s.randomSeed || '';
+    document.getElementById('set-show-key-in-play').checked = Boolean(s.showKeyInPlay);
+    document.getElementById('set-sound-enabled').checked = Boolean(s.soundEnabled);
+    document.getElementById('set-auto-fullscreen').checked = Boolean(s.autoFullscreen);
+    document.getElementById('set-judge-fast-pct').value = s.judgeFastPct;
+    document.getElementById('set-judge-normal-pct').value = s.judgeNormalPct;
+    document.getElementById('set-show-live-judge').checked = Boolean(s.showLiveJudge);
+
+    document.getElementById('set-bg-color').value = s.bgColor;
+    document.getElementById('set-ring-color').value = s.ringColor;
+    document.getElementById('set-ring-width').value = s.ringWidth;
+    document.getElementById('set-ring-width-val').textContent = `${s.ringWidth}px`;
+    document.getElementById('set-touch-enabled').checked = Boolean(s.touchEnabled);
+    document.getElementById('set-touch-bg-error').checked = Boolean(s.touchBgError);
+    document.getElementById('set-touch-hit-scale').value = s.touchHitScale;
+    document.getElementById('set-touch-hit-scale-val').textContent = `${Number(s.touchHitScale).toFixed(2)}x`;
+
+    renderColorsGrid();
+    renderBindingsTable();
+    App8R.applyVisualVars();
+    updateHomeSummary();
+  }
+
+  function renderColorsGrid() {
+    const grid = document.getElementById('set-colors-grid');
+    grid.innerHTML = '';
+    App8R.BUTTON_DEFS.forEach((b) => {
+      const wrap = document.createElement('label');
+      wrap.className = 'color-item';
+      wrap.innerHTML = `<span>${b.name} / ${b.side === 'left' ? '左' : '右'}</span>`;
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.value = App8R.state.colors[b.id];
+      input.addEventListener('input', () => {
+        App8R.state.colors[b.id] = input.value;
+        App8R.saveState();
+        renderHomePreview();
+        App8R.layoutEditor.render();
+      });
+      wrap.appendChild(input);
+      grid.appendChild(wrap);
+    });
+  }
+
+  function renderBindingsTable() {
+    const tbody = document.querySelector('#bindings-table tbody');
+    tbody.innerHTML = '';
+    testDotMap = {};
+
+    const items = App8R.BUTTON_DEFS.map((b) => ({ id: String(b.id), label: b.name, color: App8R.state.colors[b.id] }));
+    items.push({ id: 'start', label: '赤（スタート／リトライ）', color: '#ef4444' });
+
+    items.forEach((it) => {
+      const b = App8R.state.bindings[it.id] || { key: '', gamepadButton: null };
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.innerHTML = `<span class="color-swatch" style="background:${it.color}"></span>${it.label}`;
+      tr.appendChild(tdName);
+
+      const tdKey = document.createElement('td');
+      tdKey.textContent = App8R.formatKeyLabel(b.key);
+      tr.appendChild(tdKey);
+
+      const tdPad = document.createElement('td');
+      tdPad.textContent = b.gamepadButton !== null && b.gamepadButton !== undefined ? `ボタン ${b.gamepadButton}` : '未設定';
+      tr.appendChild(tdPad);
+
+      const tdBtn = document.createElement('td');
+      const btn = document.createElement('button');
+      btn.className = capturingTarget === it.id ? 'btn btn-small btn-danger' : 'btn btn-small btn-primary';
+      btn.textContent = capturingTarget === it.id ? '入力待ち...' : '変更';
+      btn.addEventListener('click', () => {
+        if (capturingTarget === it.id) {
+          App8R.input.cancelCapture();
+          return;
+        }
+        capturingTarget = it.id;
+        const status = document.getElementById('bindings-status');
+        status.textContent = `「${it.label}」に割り当てたいキーボードのキー、またはUSBポプコンのボタンを押してください（Escでキャンセル）。`;
+        status.classList.remove('hidden');
+        renderBindingsTable();
+
+        App8R.input.startCapture(
+          it.id,
+          (res) => {
+            capturingTarget = null;
+            status.textContent = res.type === 'keyboard'
+              ? `キーボード「${App8R.formatKeyLabel(res.value)}」を割り当てました。`
+              : `ゲームパッド「ボタン ${res.value}」を割り当てました。`;
+            renderBindingsTable();
+            updateHomeSummary();
+            renderHomePreview();
+            App8R.layoutEditor.render();
+          },
+          () => {
+            capturingTarget = null;
+            status.classList.add('hidden');
+            renderBindingsTable();
+          }
+        );
+      });
+      tdBtn.appendChild(btn);
+      tr.appendChild(tdBtn);
+
+      const tdTest = document.createElement('td');
+      const dot = document.createElement('span');
+      dot.className = 'binding-test-dot';
+      testDotMap[it.id] = dot;
+      tdTest.appendChild(dot);
+      tr.appendChild(tdTest);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function startSession() {
+    // ユーザー操作の同期イベント内で全画面要求（キーボードC・クリック/タップで有効）
+    enterFullscreen();
+    showView('play');
+    window.requestAnimationFrame(() => {
+      const ok = App8R.engine.start((summary) => {
+        lastSummary = summary;
+        exitFullscreen();
+        App8R.stats.renderResults(summary);
+        App8R.stats.renderPrintReport(summary);
+        showView('result');
+      });
+      if (!ok) {
+        exitFullscreen();
+        showView('home');
+      }
+    });
+  }
+
+  function bindSettingsControls() {
+    const s = () => App8R.state.settings;
+
+    document.getElementById('input-subject-id').addEventListener('input', (e) => {
+      App8R.state.subjectId = e.target.value;
+      App8R.saveState();
+    });
+
+    document.getElementById('select-play-mode').addEventListener('change', (e) => {
+      App8R.state.playMode = e.target.value;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('select-active-chart').addEventListener('change', (e) => {
+      App8R.state.activeChartId = e.target.value;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('select-error-mode').addEventListener('change', (e) => {
+      s().errorMode = e.target.value;
+      document.getElementById('set-error-mode').value = e.target.value;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    const numBind = (id, key, min, max, after) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        let val = Number(e.target.value);
+        if (Number.isNaN(val)) val = s()[key];
+        if (typeof min === 'number') val = Math.max(min, val);
+        if (typeof max === 'number') val = Math.min(max, val);
+        s()[key] = val;
+        e.target.value = val;
+        App8R.saveState();
+        updateHomeSummary();
+        if (after) after(val);
+      });
+    };
+
+    numBind('set-duration-ms', 'durationMs', 200, 10000);
+    numBind('set-isi-min-ms', 'isiMinMs', 0, 10000, (v) => {
+      if (s().isiMaxMs < v) {
+        s().isiMaxMs = v;
+        document.getElementById('set-isi-max-ms').value = v;
+      }
+    });
+    numBind('set-isi-max-ms', 'isiMaxMs', 0, 10000, (v) => {
+      if (s().isiMinMs > v) {
+        s().isiMinMs = v;
+        document.getElementById('set-isi-min-ms').value = v;
+      }
+    });
+    numBind('set-target-trials', 'targetTrials', 2, 1000);
+    numBind('set-target-seconds', 'targetSeconds', 5, 1800);
+    numBind('set-countdown-sec', 'countdownSec', 0, 10);
+    numBind('set-overlap-min-ms', 'overlapMinMs', 100, 5000);
+
+    document.getElementById('set-end-type').addEventListener('change', (e) => {
+      s().endType = e.target.value;
+      document.getElementById('field-target-trials').classList.toggle('hidden', s().endType !== 'trials');
+      document.getElementById('field-target-seconds').classList.toggle('hidden', s().endType !== 'time');
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('set-error-mode').addEventListener('change', (e) => {
+      s().errorMode = e.target.value;
+      document.getElementById('select-error-mode').value = e.target.value;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('set-simul-rate').addEventListener('input', (e) => {
+      s().simulRate = Number(e.target.value);
+      document.getElementById('set-simul-rate-val').textContent = `${s().simulRate}%`;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('set-simul-lr-pair').addEventListener('change', (e) => {
+      s().simulLrPair = e.target.checked;
+      App8R.saveState();
+    });
+
+    document.getElementById('set-overlap-enabled').addEventListener('change', (e) => {
+      s().overlapEnabled = e.target.checked;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('set-random-seed').addEventListener('input', (e) => {
+      s().randomSeed = e.target.value.trim();
+      App8R.saveState();
+    });
+
+    document.getElementById('set-show-key-in-play').addEventListener('change', (e) => {
+      s().showKeyInPlay = e.target.checked;
+      App8R.saveState();
+    });
+
+    document.getElementById('set-sound-enabled').addEventListener('change', (e) => {
+      s().soundEnabled = e.target.checked;
+      App8R.saveState();
+    });
+
+    document.getElementById('set-auto-fullscreen').addEventListener('change', (e) => {
+      s().autoFullscreen = e.target.checked;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    numBind('set-judge-fast-pct', 'judgeFastPct', 5, 90, (v) => {
+      if (s().judgeNormalPct <= v) {
+        s().judgeNormalPct = Math.min(99, v + 1);
+        document.getElementById('set-judge-normal-pct').value = s().judgeNormalPct;
+      }
+    });
+    numBind('set-judge-normal-pct', 'judgeNormalPct', 10, 99, (v) => {
+      if (s().judgeFastPct >= v) {
+        s().judgeFastPct = Math.max(5, v - 1);
+        document.getElementById('set-judge-fast-pct').value = s().judgeFastPct;
+      }
+    });
+
+    document.getElementById('set-show-live-judge').addEventListener('change', (e) => {
+      s().showLiveJudge = e.target.checked;
+      App8R.saveState();
+    });
+
+    document.getElementById('set-bg-color').addEventListener('input', (e) => {
+      s().bgColor = e.target.value;
+      App8R.applyVisualVars();
+      App8R.saveState();
+    });
+
+    document.getElementById('set-ring-color').addEventListener('input', (e) => {
+      s().ringColor = e.target.value;
+      App8R.applyVisualVars();
+      App8R.saveState();
+    });
+
+    document.getElementById('set-ring-width').addEventListener('input', (e) => {
+      s().ringWidth = Number(e.target.value);
+      document.getElementById('set-ring-width-val').textContent = `${s().ringWidth}px`;
+      App8R.applyVisualVars();
+      App8R.saveState();
+    });
+
+    document.getElementById('set-touch-enabled').addEventListener('change', (e) => {
+      s().touchEnabled = e.target.checked;
+      App8R.saveState();
+      updateHomeSummary();
+    });
+
+    document.getElementById('set-touch-bg-error').addEventListener('change', (e) => {
+      s().touchBgError = e.target.checked;
+      App8R.saveState();
+    });
+
+    document.getElementById('set-touch-hit-scale').addEventListener('input', (e) => {
+      s().touchHitScale = Number(e.target.value);
+      document.getElementById('set-touch-hit-scale-val').textContent = `${s().touchHitScale.toFixed(2)}x`;
+      App8R.saveState();
+    });
+
+    document.getElementById('btn-reset-colors').addEventListener('click', () => {
+      App8R.state.colors = App8R.createDefaultColors();
+      App8R.saveState();
+      renderColorsGrid();
+      renderHomePreview();
+      App8R.layoutEditor.render();
+    });
+
+    document.getElementById('btn-reset-bindings').addEventListener('click', () => {
+      App8R.input.cancelCapture();
+      capturingTarget = null;
+      App8R.state.bindings = App8R.createDefaultBindings();
+      App8R.saveState();
+      document.getElementById('bindings-status').classList.add('hidden');
+      renderBindingsTable();
+      updateHomeSummary();
+      renderHomePreview();
+      App8R.layoutEditor.render();
+    });
+
+    document.getElementById('btn-settings-reset-all').addEventListener('click', () => {
+      if (!confirm('設定・配置・割り当て・譜面をすべて初期状態に戻しますか？')) return;
+      App8R.state = App8R.createDefaultState();
+      App8R.saveState();
+      syncSettingsUI();
+      renderHomePreview();
+      App8R.layoutEditor.render();
+      App8R.chartEditor.renderChartSelectors();
+      App8R.chartEditor.renderNotesTable();
+    });
+  }
+
+  function bindNavigation() {
+    document.getElementById('btn-start-session').addEventListener('click', startSession);
+    document.getElementById('btn-go-settings').addEventListener('click', () => showView('settings'));
+    document.getElementById('btn-go-chart').addEventListener('click', () => showView('chart'));
+    document.getElementById('btn-home-quick-layout').addEventListener('click', () => {
+      showView('settings');
+      activateSubTab('tab-layout');
+    });
+
+    document.getElementById('btn-settings-back').addEventListener('click', () => showView('home'));
+    document.getElementById('btn-chart-back').addEventListener('click', () => showView('home'));
+    document.getElementById('btn-result-home').addEventListener('click', () => showView('home'));
+    document.getElementById('btn-result-retry').addEventListener('click', startSession);
+
+    document.getElementById('btn-abort-session').addEventListener('click', () => {
+      App8R.engine.abort();
+      exitFullscreen();
+      showView('home');
+    });
+
+    document.getElementById('btn-result-print').addEventListener('click', () => {
+      if (!lastSummary) return;
+      App8R.stats.renderPrintReport(lastSummary);
+      window.print();
+    });
+    document.getElementById('btn-result-csv-detail').addEventListener('click', () => {
+      if (lastSummary) App8R.stats.exportDetailCsv(lastSummary);
+    });
+    document.getElementById('btn-result-csv-summary').addEventListener('click', () => {
+      if (lastSummary) App8R.stats.exportSummaryCsv(lastSummary);
+    });
+
+    document.querySelectorAll('.sub-tab').forEach((btn) => {
+      btn.addEventListener('click', () => activateSubTab(btn.dataset.tab));
+    });
+  }
+
+  function activateSubTab(tabId) {
+    document.querySelectorAll('.sub-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === tabId));
+    if (tabId === 'tab-layout') {
+      window.requestAnimationFrame(() => App8R.layoutEditor.render());
+    }
+  }
+
+  function init() {
+    App8R.applyVisualVars();
+    App8R.input.init();
+    App8R.layoutEditor.init(() => {
+      renderHomePreview();
+    });
+    App8R.chartEditor.init(() => {
+      updateHomeSummary();
+    });
+
+    bindNavigation();
+    bindSettingsControls();
+    syncSettingsUI();
+    renderHomePreview();
+
+    // 赤ボタン（スタート／リトライ）＋割り当てテスト点灯
+    App8R.input.subscribe((actionId) => {
+      if (currentView === 'home' && actionId === 'start') {
+        startSession();
+        return;
+      }
+      if (currentView === 'result' && actionId === 'start') {
+        startSession();
+        return;
+      }
+      if (currentView === 'settings' && testDotMap[actionId]) {
+        const dot = testDotMap[actionId];
+        dot.classList.add('lit');
+        window.setTimeout(() => dot.classList.remove('lit'), 180);
+      }
+    });
+
+    // ゲームパッド接続ステータス表示
+    App8R.input.subscribeStatus((pads, lastBtnText) => {
+      const homeBadge = document.getElementById('gamepad-badge-home');
+      const setBadge = document.getElementById('gamepad-badge-settings');
+      const debugEl = document.getElementById('gamepad-debug');
+      const text = pads.length > 0 ? `🎮 接続中 (${pads.length})` : '🎮 未接続';
+      [homeBadge, setBadge].forEach((el) => {
+        if (!el) return;
+        el.textContent = text;
+        el.classList.toggle('badge-connected', pads.length > 0);
+        el.classList.toggle('badge-muted', pads.length === 0);
+      });
+      if (debugEl) {
+        if (pads.length === 0) {
+          debugEl.textContent = 'ゲームパッドが未検出です。USB接続後、コントローラーのいずれかのボタンを1回押すと認識されます。';
+        } else {
+          const names = pads.map((p) => `[${p.index}] ${p.id}`).join(' / ');
+          debugEl.textContent = `検出デバイス: ${names}` + (lastBtnText ? ` ｜ 最後の入力: ${lastBtnText}` : '');
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (currentView === 'home' && homePreviewNodes) {
+        App8R.refreshStageNodePositions(document.getElementById('home-preview-stage'), homePreviewNodes);
+      } else if (currentView === 'play') {
+        App8R.engine.refreshPositions();
+      } else if (currentView === 'settings') {
+        App8R.layoutEditor.refreshPositions();
+      } else if (currentView === 'chart') {
+        App8R.chartEditor.refreshLivePositions();
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
